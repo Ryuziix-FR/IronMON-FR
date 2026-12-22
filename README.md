@@ -1,16 +1,16 @@
-# Kaizo FR
+# IronMON FR
 
-L'application pour jouer aux Kaizo IronMON en français, sans rien installer d'autre.
+L'application pour jouer au défi IronMON en français, en Kaizo, Ultimate ou Standard, sans rien installer d'autre.
 
 Tu choisis ton jeu, tu donnes ta ROM une seule fois, tu cliques sur **Jouer** : le jeu s'ouvre avec le tracker, et une nouvelle seed est créée à chaque tentative.
 
 ## Télécharger
 
-**[Télécharger Kaizo-FR.zip](https://github.com/Ryuziix-FR/Kaizo-FR/releases/latest/download/Kaizo-FR.zip)**
+**[Télécharger IronMON-FR.zip](https://github.com/Ryuziix-FR/IronMON-FR/releases/latest/download/IronMON-FR.zip)**
 
 1. Télécharge le ZIP (une seule fois).
 2. Clic droit sur le ZIP, « Extraire tout », où tu veux.
-3. Ouvre le dossier « Kaizo FR » et lance « Kaizo FR ».
+3. Ouvre le dossier « IronMON FR » et lance « IronMON FR ».
 4. Le guide « Première fois ? » de l'application t'explique la suite.
 
 Les mises à jour arrivent ensuite toutes seules dans l'application : il suffit de cliquer sur « Mettre à jour ».
