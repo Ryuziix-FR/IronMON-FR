@@ -29,7 +29,6 @@ De la 3e à la 7e génération : Émeraude, Rouge Feu, HeartGold, Platine, Noire
 ## Aide
 
 - [Tutoriel en images](TUTORIEL.md)
-- [Discord IronMON FR](https://discord.gg/98pwqv9rae)
 - [Discord de Ryuziix](https://discord.gg/rbtN24UFMK)
 
 ## Crédits
