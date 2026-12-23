@@ -13,6 +13,8 @@ Tu choisis ton jeu, tu donnes ta ROM une seule fois, tu cliques sur **Jouer** : 
 3. Ouvre le dossier « IronMON FR » et lance « IronMON FR ».
 4. Le guide « Première fois ? » de l'application t'explique la suite.
 
+**Première fois ? Suis le [tutoriel en images](TUTORIEL.md).**
+
 Les mises à jour arrivent ensuite toutes seules dans l'application : il suffit de cliquer sur « Mettre à jour ».
 
 ## Ce qu'il te faut
@@ -23,6 +25,12 @@ Les mises à jour arrivent ensuite toutes seules dans l'application : il suffit 
 ## Les jeux
 
 De la 3e à la 7e génération : Émeraude, Rouge Feu, HeartGold, Platine, Noire, Noire 2, Saphir Alpha, Ultra-Soleil, avec leurs versions 9G et Suiveurs.
+
+## Aide
+
+- [Tutoriel en images](TUTORIEL.md)
+- [Discord IronMON FR](https://discord.gg/98pwqv9rae)
+- [Discord de Ryuziix](https://discord.gg/rbtN24UFMK)
 
 ## Crédits
 
