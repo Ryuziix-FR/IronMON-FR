@@ -30,4 +30,4 @@ Sept étapes pour lancer ta première run. Le lien de téléchargement est sur l
 
 ![Étape 7 : Mises à jour et aide](tutoriel/etape-7.png)
 
-Une question, un bug ? [Discord IronMON FR](https://discord.gg/98pwqv9rae) · [Discord de Ryuziix](https://discord.gg/rbtN24UFMK)
+Une question, un bug ? [Discord de Ryuziix](https://discord.gg/rbtN24UFMK)
