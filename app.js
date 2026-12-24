@@ -95,6 +95,7 @@ async function creerSeed(garderSauvegarde) {
 // ---------- jeu ----------
 const BITS = { A: 1, B: 2, Select: 4, Start: 8, Right: 16, Left: 32, Up: 64, Down: 128, R: 256, L: 512 };
 const JEU_L = 240, JEU_H = 160, TRACKER_L = 150, ECH = 4;
+const ETROIT = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 0.82 : 0.86;
 let M, api, tourne = false, vitesse = 1, touches = 0, forcees = 0;
 let calque, ctxCalque, images = new Map(), derniereListe = null, aRedessiner = false;
 let souris = { x: 0, y: 0, bas: false, vues: 0, relache: false }, crans = 0;
@@ -234,7 +235,8 @@ function dessinerListe(l) {
         if (fond >>> 24) { c.fillStyle = coul(fond); c.fill(); } if (trait >>> 24) { c.strokeStyle = coul(trait); c.stroke(); } break; }
       case 5: { const x = e(), y = e(), k = e(), taille = e(); const texte = chaine(); chaine(); const style = chaine();
         c.fillStyle = coul(k); c.font = `${style.includes('italic') ? 'italic ' : ''}${style.includes('bold') ? 'bold ' : ''}${taille * 1.08}px -apple-system, Roboto, "Segoe UI", sans-serif`;
-        c.fillText(texte, x + 1.6, y + taille * 1.08 + 0.6); break; }
+        // l'appli Android écrit en police étroite (Roboto Condensed) ; ici on resserre la police du système d'autant
+        c.save(); c.translate(x + 1.6, y + taille * 1.08 + 0.6); c.scale(ETROIT, 1); c.fillText(texte, 0, 0); c.restore(); break; }
       case 6: { const b = image(chaine()); const x = e(), y = e(), w = e(), h = e(); if (b) c.drawImage(b, x, y, w < 0 ? b.width : w, h < 0 ? b.height : h); break; }
       case 7: { const b = image(chaine()); const ox = e(), oy = e(), ol = e(), oh = e(), x = e(), y = e(), w = e(), h = e();
         if (b) c.drawImage(b, ox, oy, ol, oh, x, y, w < 0 ? ol : w, h < 0 ? oh : h); break; }
