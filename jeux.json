@@ -316,6 +316,89 @@
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
    "empreinteTracker": "4571a11e1dec04edebb0dddcb20324f4"
+  },
+  {
+   "id": "noire5g",
+   "nom": "Noire",
+   "detail": "5e génération · Nintendo DS",
+   "generation": 5,
+   "console": "nds",
+   "code": "IRB",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Noire (France)",
+   "autres": {
+    "IRA": "Blanche",
+    "IRE": "Noire 2",
+    "IRD": "Blanche 2"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start",
+    "Select"
+   ],
+   "journalDansTracker": true,
+   "origines": [
+    {
+     "patchs": [
+      "Patch_Ironmon_Noire_FR.xdelta"
+     ],
+     "utile": 205902072,
+     "taille": 268435456,
+     "entete": "378:00000000000000000000000000000000000000000000000000000000000000000000000000000000;F80:41f486576adb6825f8760623a52a91989f317ff6c564f02c20112883676aef3e3a590fbf9af0e61daeabf4ee046a2b210e088521929689a6c97064202bebe5d908e9dfa9da73b0dce2801f03621d42050a314b6f022fa3d9233111ce75c5ff05c5ead53e6ad4c4950e4d278ce6ac8fe748381d7da1368f9048147c1abe34ce63",
+     "sha256": "06aac6b84f444fb07a4249551f359eb3be577f51ba46f8e0a372558b366e37e5",
+     "sha256Patchee": "a410c0bde8af1202fee62652e911cec12d78439f4be6f82acdc6e6a74738d955"
+    }
+   ],
+   "annexes": [
+    "customnames.rncn"
+   ],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "BlackWhite_Kaizo_Auto_Randomized",
+     "preset": "BlackWhite_Kaizo.rnqs"
+    },
+    {
+     "id": "ultimate",
+     "nom": "Ultimate",
+     "seed": "BlackWhite_Ultimate_Auto_Randomized",
+     "preset": "BlackWhite_Ultimate.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "BlackWhite_Standard_Auto_Randomized",
+     "preset": "BlackWhite_Standard.rnqs"
+    },
+    {
+     "id": "kaizo2vs2",
+     "nom": "Kaizo 2vs2",
+     "duoDe": "kaizo",
+     "seed": "BlackWhite_Kaizo_2vs2_Auto_Randomized",
+     "preset": "BlackWhite_Kaizo_2vs2.rnqs"
+    },
+    {
+     "id": "ultimate2vs2",
+     "nom": "Ultimate 2vs2",
+     "duoDe": "ultimate",
+     "seed": "BlackWhite_Ultimate_2vs2_Auto_Randomized",
+     "preset": "BlackWhite_Ultimate_2vs2.rnqs"
+    },
+    {
+     "id": "standard2vs2",
+     "nom": "Standard 2vs2",
+     "duoDe": "standard",
+     "seed": "BlackWhite_Standard_2vs2_Auto_Randomized",
+     "preset": "BlackWhite_Standard_2vs2.rnqs"
+    }
+   ],
+   "extension": ".nds",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "ec8a121d9e3f681afe06a29ed26ae594"
   }
  ]
 }

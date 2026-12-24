@@ -1,6 +1,8 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
 import { appliquerBps, sha256, sha1 } from './bps.js';
+import { appliquerVcdiff } from './vcdiff.js';
+const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 const lire = async u => { const r = await fetch(u); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
@@ -89,7 +91,7 @@ async function importer(fichier) {
       const source = new Uint8Array(o.taille).fill(0xFF); source.set(rom.subarray(0, o.utile));
       const patchs = []; for (const p of o.patchs) patchs.push(await lire(`jeux/${jeu.id}/${p}`));
       let r;
-      try { r = appliquerBps(source, patchs[0]); }
+      try { r = patcher(source, patchs[0]); }
       catch (e) { // certaines vieilles copies ont deux zones de l'en-tête vides (signature) : le jeu est le même
         if (!o.entete) throw e;
         let change = false;
@@ -97,9 +99,9 @@ async function importer(fichier) {
           let vide = true; for (let i = 0; i < n; i++) if (source[a + i] !== 0 && source[a + i] !== 0xFF) vide = false;
           if (vide) { for (let i = 0; i < n; i++) source[a + i] = parseInt(hex.substr(2 * i, 2), 16); change = true; } }
         if (!change) throw e;
-        r = appliquerBps(source, patchs[0]);
+        r = patcher(source, patchs[0]);
       }
-      for (const p of patchs.slice(1)) r = appliquerBps(r, p);
+      for (const p of patchs.slice(1)) r = patcher(r, p);
       if (await sha256(r) !== o.sha256Patchee) throw new Error('Le patch n\'a pas donné le bon résultat.');
       await ecrit(jeu.id + '/base', r); return;
     } catch (e) { derniere = e.message; }
@@ -127,6 +129,7 @@ async function creerSeed(garderSauvegarde) {
   const d = jouee(), x = jeu.extension;
   cheerpOSAddStringFile('/str/base' + x, rom);
   cheerpOSAddStringFile('/str/preset.rnqs', await lire(`jeux/${jeu.id}/${d.preset}`));
+  for (const a of jeu.annexes || []) cheerpOSAddStringFile('/str/' + a, await lire(`jeux/${jeu.id}/${a}`));
   const code = await cheerpjRunMain('fr.ironmon.rando.Lanceur', `/str/${jeu.id}-rando.jar:/str/${jeu.id}-lanceur.jar`, '/str/base' + x, '/str/preset.rnqs', '/files/seed' + x, '0');
   if (code !== 0) throw new Error('Le randomiseur s\'est arrêté (code ' + code + ').');
   const seed = new Uint8Array(await (await cjFileBlob('/files/seed' + x)).arrayBuffer());
