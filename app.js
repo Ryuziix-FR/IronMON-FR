@@ -69,6 +69,14 @@ async function afficher() {
   if (seed) ajoute('button', 'b', `Continuer · ${d.nom}`).onclick = () => !occupe && jouer();
   const n = ajoute('button', 'b orange', `Nouvelle partie · ${d.nom}`); n.disabled = !pret;
   n.onclick = () => !occupe && travail('Création de la seed…\n' + (jeu.console === 'nds' ? '(jusqu\'à une ou deux minutes sur DS)' : '(le premier lancement demande une dizaine de secondes)'), () => creerSeed(false)).then(ok => ok && jouer());
+  if (seed) { // la sauvegarde du jeu : à mettre à l'abri dans Fichiers, ou à reprendre d'un autre appareil
+    const r = ajoute('div', 'rangee', '');
+    const ex = document.createElement('button'); ex.className = 'b'; ex.textContent = 'Exporter la sauvegarde'; ex.style.fontSize = '15px'; r.appendChild(ex);
+    ex.onclick = () => !occupe && exporter();
+    const im = document.createElement('label'); im.className = 'b'; im.textContent = 'Importer une sauvegarde'; im.style.fontSize = '15px'; im.style.flex = '1'; im.style.background = '#26262c'; r.appendChild(im);
+    const fi = document.createElement('input'); fi.type = 'file'; im.appendChild(fi);
+    fi.onchange = () => fi.files[0] && !occupe && importerSauvegarde(fi.files[0]);
+  }
   const c = ajoute('button', 'b', 'Changer de jeu'); c.style.background = '#26262c'; c.onclick = () => !occupe && ouvrir(null);
 }
 
@@ -107,6 +115,28 @@ async function importer(fichier) {
     } catch (e) { derniere = e.message; }
   }
   throw new Error(derniere + `\nIl faut : ${jeu.voulue}.`);
+}
+
+// ---------- sauvegarde : export et import ----------
+async function exporter() {
+  const d = jouee(), sav = await lu(`${jeu.id}/sav/${d.id}`);
+  if (!sav || !sav.length) { message = 'Pas encore de sauvegarde pour cette partie : sauvegardez d\'abord dans le jeu (Start, puis Sauver).'; return afficher(); }
+  const nom = `IronMON-FR-${jeu.id}-${d.id}.sav`, fichier = new File([sav], nom, { type: 'application/octet-stream' });
+  try { // iPhone : feuille de partage (« Enregistrer dans Fichiers »)
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier] }); message = ''; return afficher(); }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(fichier); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  message = 'Sauvegarde exportée : ' + nom; afficher();
+}
+async function importerSauvegarde(fichier) {
+  const d = jouee(), o = new Uint8Array(await fichier.arrayBuffer());
+  const attendues = jeu.console === 'nds' ? [524288, 1048576, 8388608] : [131072, 65536, 32768];
+  // les autres émulateurs ajoutent parfois quelques octets à la fin : on accepte, à la bonne taille près
+  const taille = attendues.find(t => o.length >= t && o.length <= t + 1024);
+  if (!taille) { message = `Ce fichier ne ressemble pas à une sauvegarde ${jeu.nom} (${o.length} octets).`; return afficher(); }
+  if (await lu(`${jeu.id}/sav/${d.id}`) && !confirm(`Remplacer la sauvegarde actuelle de ${jeu.nom} · ${d.nom} par ce fichier ?`)) return;
+  await ecrit(`${jeu.id}/sav/${d.id}`, o.slice(0, taille));
+  message = 'Sauvegarde importée : touchez « Continuer » pour la reprendre.\nElle doit venir de la même seed, sinon le jeu ne correspondra pas.'; afficher();
 }
 
 // ---------- randomiseur (Java dans le navigateur) ----------
