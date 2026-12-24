@@ -1,12 +1,12 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js?v=9';
-import { appliquerVcdiff } from './vcdiff.js?v=9';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=10';
+import { appliquerVcdiff } from './vcdiff.js?v=10';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '9';
+const V = '10';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -208,6 +208,7 @@ async function chargerCoeur() {
   for (const cle of await cles()) if (typeof cle === 'string' && cle.startsWith(prefixe)) {
     const ch = '/tracker/' + cle.slice(prefixe.length), d = await lu(cle); dossier(ch); M.FS.writeFile(ch, d); trackerGarde.set(ch, d.length + ':' + d[d.length >> 1]);
   }
+  for (const d of ['/tracker/attempts', '/tracker/savedData']) M.FS.mkdirTree(d); // le tracker DS y écrit sans les créer
   M.FS.mkdirTree('/jeu');
   api.son = M._malloc(4096 * 4);
 }
@@ -238,15 +239,21 @@ let utileL = 150, utileH = 160, calme = 0, calmeL = 0, calmeH = 0;
 const empreinte = o => { let h = o.length; for (let i = 0; i < o.length; i += 97) h = (h * 31 + o[i]) | 0; return h + ''; };
 
 /** Sauvegarde du jeu et réglages du tracker : recopiés dans le rangement local quand ils changent. */
+let premierPassage = false;
 async function garder() {
   if (!M) return;
   api.sauver();
   try { const s = M.FS.readFile(cheminSav); const e = empreinte(s); if (e !== savGardee) { savGardee = e; await ecrit(`${jeu.id}/sav/${jouee().id}`, s); } } catch (e) {}
-  for (const d of ['/tracker', '/tracker/ironmon_tracker']) for (const f of M.FS.readdir(d)) {
-    if (!/\.(ini|tdat|txt|json)$/i.test(f)) continue;
+  // dossiers où les trackers écrivent : réglages, données de la partie, et numéro de tentative (DS : attempts, savedData)
+  for (const d of ['/tracker', '/tracker/ironmon_tracker', '/tracker/attempts', '/tracker/savedData']) {
+   let noms; try { noms = M.FS.readdir(d); } catch (e) { continue; }
+   for (const f of noms) {
+    if (!/\.(ini|tdat|txt|json|trackerdata|tdata|pt)$/i.test(f)) continue;
     const ch = d + '/' + f; let o; try { o = M.FS.readFile(ch); } catch (e) { continue; }
     const e = o.length + ':' + o[o.length >> 1] + ':' + empreinte(o);
-    if (trackerGarde.get(ch) !== e) { const premier = !trackerGarde.has(ch); trackerGarde.set(ch, e); if (!premier) await ecrit(jeu.id + '/tracker/' + ch.slice(9), o); }
+    // au premier passage on note seulement l'état des fichiers livrés ; ensuite tout fichier nouveau ou changé est gardé
+    if (trackerGarde.get(ch) !== e) { const premier = !trackerGarde.has(ch); trackerGarde.set(ch, e); if (!(premier && premierPassage)) await ecrit(jeu.id + '/tracker/' + ch.slice(9), o); }
+   }
   }
 }
 
@@ -256,7 +263,7 @@ async function jouer() {
     audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
     await chargerCoeur(); await lancerSeed();
     // premier passage : noter l'état des fichiers du tracker sans rien écrire
-    await garder();
+    premierPassage = true; await garder(); premierPassage = false;
   } catch (e) { console.error(e); message = e.message || String(e); occupe = false; return afficher(); }
   occupe = false; message = '';
   $('accueil').style.display = 'none'; $('jeu').style.display = 'block';
