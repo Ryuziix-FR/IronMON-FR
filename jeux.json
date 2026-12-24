@@ -75,6 +75,247 @@
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
    "empreinteTracker": "8a9b43017c69ec0f295f48de92ebde0e"
+  },
+  {
+   "id": "emeraude3g",
+   "nom": "Émeraude",
+   "detail": "3e génération · Game Boy Advance",
+   "generation": 3,
+   "console": "gba",
+   "code": "BPE",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Émeraude (France)",
+   "autres": {
+    "BPR": "Rouge Feu",
+    "BPG": "Vert Feuille",
+    "AXV": "Rubis",
+    "AXP": "Saphir",
+    "BPE": "Émeraude"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start"
+   ],
+   "origines": [
+    {
+     "patchs": [
+      "Emeraude-FR-Faster.bps"
+     ],
+     "utile": 14929764,
+     "taille": 16777216,
+     "sha256": "fab3fe0de77753dc08de6b8224f3a378eb4c66e83d6c80cc9c7307abeaa9dedc",
+     "sha256Patchee": "63254babce1f83e73b51826f2ae4af8c1486aed838347d8c305336ec8315a452"
+    }
+   ],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "Emeraude-kaizo",
+     "preset": "Emeraude_FR_Kaizo.rnqs"
+    },
+    {
+     "id": "ultimate",
+     "nom": "Ultimate",
+     "seed": "Emeraude-ultimate",
+     "preset": "Emeraude_FR_Ultimate.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "Emeraude-standard",
+     "preset": "Emeraude_FR_Standard.rnqs"
+    },
+    {
+     "id": "kaizo2vs2",
+     "nom": "Kaizo 2vs2",
+     "duoDe": "kaizo",
+     "seed": "Emeraude-kaizo2vs2",
+     "preset": "Emeraude_FR_Kaizo_2vs2.rnqs"
+    },
+    {
+     "id": "ultimate2vs2",
+     "nom": "Ultimate 2vs2",
+     "duoDe": "ultimate",
+     "seed": "Emeraude-ultimate2vs2",
+     "preset": "Emeraude_FR_Ultimate_2vs2.rnqs"
+    },
+    {
+     "id": "standard2vs2",
+     "nom": "Standard 2vs2",
+     "duoDe": "standard",
+     "seed": "Emeraude-standard2vs2",
+     "preset": "Emeraude_FR_Standard_2vs2.rnqs"
+    }
+   ],
+   "extension": ".gba",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "69d539d4a6fe814db0262e17294485bd"
+  },
+  {
+   "id": "heartgold4g",
+   "nom": "HeartGold",
+   "detail": "4e génération · Nintendo DS",
+   "generation": 4,
+   "console": "nds",
+   "code": "IPK",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Or HeartGold (France)",
+   "autres": {
+    "IPG": "SoulSilver",
+    "CPU": "Platine",
+    "IRE": "Noire 2"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start",
+    "Select"
+   ],
+   "journalDansTracker": true,
+   "origines": [
+    {
+     "patchs": [
+      "3-Patch_HGSS_4G_-_IA_d_origine.bps"
+     ],
+     "utile": 126707771,
+     "taille": 134217728,
+     "entete": "378:c6314a2d8efaa40bbdb319162b7ff03156e3ba103dbf6bf61f02bc0ddeb9ed9713f9a28389fa3c25;F80:20ddb5acda66af7cb756d32c36d9b3cd22367ecbe154a043cead26716b5efeece3810a2f0a828ecfedd9d7fbd1aadf9f810f7e008aee27f05ccd0333ce72768a722dc1fd44350c14075e230aff376b7174ada6c9ec9adce4c256e01390b42fd97aa3271fd75ddda1f7cdf8aa2b8008ca23267dfbeb9092269bbc61016a8d6a7f",
+     "sha256": "d4337dbf6d106ac69c80ae7c2787d8759b1268d76e0080421b99f695b2892cb3",
+     "sha256Patchee": "3e9f3a092fa8cabfd8d9b7983c5fc39fad009dbe72210fb9b3a5cf1c3f2986a7"
+    }
+   ],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "HeartGold4G_Kaizo_Auto_Randomized",
+     "preset": "HeartGold4G_Kaizo.rnqs"
+    },
+    {
+     "id": "ultimate",
+     "nom": "Ultimate",
+     "seed": "HeartGold4G_Ultimate_Auto_Randomized",
+     "preset": "HeartGold4G_Ultimate.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "HeartGold4G_Standard_Auto_Randomized",
+     "preset": "HeartGold4G_Standard.rnqs"
+    },
+    {
+     "id": "kaizo2vs2",
+     "nom": "Kaizo 2vs2",
+     "duoDe": "kaizo",
+     "seed": "HeartGold4G_Kaizo_2vs2_Auto_Randomized",
+     "preset": "HeartGold4G_Kaizo_2vs2.rnqs"
+    },
+    {
+     "id": "ultimate2vs2",
+     "nom": "Ultimate 2vs2",
+     "duoDe": "ultimate",
+     "seed": "HeartGold4G_Ultimate_2vs2_Auto_Randomized",
+     "preset": "HeartGold4G_Ultimate_2vs2.rnqs"
+    },
+    {
+     "id": "standard2vs2",
+     "nom": "Standard 2vs2",
+     "duoDe": "standard",
+     "seed": "HeartGold4G_Standard_2vs2_Auto_Randomized",
+     "preset": "HeartGold4G_Standard_2vs2.rnqs"
+    }
+   ],
+   "extension": ".nds",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "a52b93dab4ba7adc95f2ab142e168608"
+  },
+  {
+   "id": "platine4g",
+   "nom": "Platine",
+   "detail": "4e génération · Nintendo DS",
+   "generation": 4,
+   "console": "nds",
+   "code": "CPU",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Platine (France)",
+   "autres": {
+    "ADA": "Diamant",
+    "APA": "Perle",
+    "IPK": "HeartGold",
+    "IPG": "SoulSilver"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start",
+    "Select"
+   ],
+   "journalDansTracker": true,
+   "origines": [
+    {
+     "patchs": [
+      "3-Patch_PlatineFR.bps"
+     ],
+     "utile": 104757307,
+     "taille": 134217728,
+     "entete": "378:9412279169db4d1bce7edcaecf22deb010a091bebf2b3d54acd428ab10975dc15f2d2df9962c7fc9;F80:91c4f75ea5565181372ba196b458533cb98087fc6172f225ccf8bcb6a64c0449932ae9c8134e01ad9dc566f5eb0bf258a14b5cd2f0064a05a1597c3a1cf531566c72ac9a59e9b15e555880384e4ed43c053e988a4e687be33d4dd56cc4b5ac83331e6f19360d74e6be5bf8da1d8289692bba58c10e760e6be0501fbc9144f024",
+     "sha256": "66fef54e0bbfb3f047b0f055a77ea20590be480e6d206fb297a86886e885060f",
+     "sha256Patchee": "88166b07c3100278b77da0d3b0e3f841aedc271359f7e1407177011fa01d33ee"
+    }
+   ],
+   "annexes": [],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "DiamondPearlPlatinum_Kaizo_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Kaizo.rnqs"
+    },
+    {
+     "id": "ultimate",
+     "nom": "Ultimate",
+     "seed": "DiamondPearlPlatinum_Ultimate_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Ultimate.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "DiamondPearlPlatinum_Standard_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Standard.rnqs"
+    },
+    {
+     "id": "kaizo2vs2",
+     "nom": "Kaizo 2vs2",
+     "duoDe": "kaizo",
+     "seed": "DiamondPearlPlatinum_Kaizo_2vs2_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Kaizo_2vs2.rnqs"
+    },
+    {
+     "id": "ultimate2vs2",
+     "nom": "Ultimate 2vs2",
+     "duoDe": "ultimate",
+     "seed": "DiamondPearlPlatinum_Ultimate_2vs2_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Ultimate_2vs2.rnqs"
+    },
+    {
+     "id": "standard2vs2",
+     "nom": "Standard 2vs2",
+     "duoDe": "standard",
+     "seed": "DiamondPearlPlatinum_Standard_2vs2_Auto_Randomized",
+     "preset": "DiamondPearlPlatinum_Standard_2vs2.rnqs"
+    }
+   ],
+   "extension": ".nds",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "4571a11e1dec04edebb0dddcb20324f4"
   }
  ]
 }
