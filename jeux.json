@@ -1,0 +1,80 @@
+{
+ "jeux": [
+  {
+   "id": "rougefeu3g",
+   "nom": "Rouge Feu",
+   "detail": "3e génération · Game Boy Advance",
+   "generation": 3,
+   "console": "gba",
+   "code": "BPR",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Rouge Feu (France), version 1.0",
+   "autres": {
+    "BPR": "Rouge Feu",
+    "BPG": "Vert Feuille",
+    "AXV": "Rubis",
+    "AXP": "Saphir",
+    "BPE": "Émeraude"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start"
+   ],
+   "origines": [
+    {
+     "patchs": [
+      "RougeFeu-FR-Faster.bps"
+     ],
+     "utile": 15409568,
+     "taille": 16777216,
+     "sha256": "850835e9b0484f9be316cd64396d608ab848e2faad247d5c65168d6b96bdc248",
+     "sha256Patchee": "b440593af170397b6c5773aac470e110aa04582a6f29e350088e4f854e61c1af"
+    }
+   ],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "RougeFeu-kaizo",
+     "preset": "Rouge_Feu_FR_Kaizo.rnqs"
+    },
+    {
+     "id": "superkaizo",
+     "nom": "Super Kaizo",
+     "seed": "RougeFeu-superkaizo",
+     "preset": "Rouge_Feu_FR_Super_Kaizo.rnqs"
+    },
+    {
+     "id": "ultime",
+     "nom": "Ultime",
+     "seed": "RougeFeu-ultime",
+     "preset": "Rouge_Feu_FR_Ultime.rnqs"
+    },
+    {
+     "id": "survie",
+     "nom": "Survie",
+     "seed": "RougeFeu-survie",
+     "preset": "Rouge_Feu_FR_Survie.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "RougeFeu-standard",
+     "preset": "Rouge_Feu_FR_Standard.rnqs"
+    },
+    {
+     "id": "kaizodouble",
+     "nom": "Kaizo 2vs2",
+     "seed": "RougeFeu-kaizodouble",
+     "preset": "Rouge_Feu_FR_Kaizo_2vs2.rnqs"
+    }
+   ],
+   "extension": ".gba",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "8a9b43017c69ec0f295f48de92ebde0e"
+  }
+ ]
+}

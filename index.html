@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="IronMON FR">
+<meta name="theme-color" content="#101014">
+<title>IronMON FR</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #101014; color: #fff; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #accueil { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px 28px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .clair { color: #b8b8c0; font-size: 16px; }
+  .note { color: #8a8a94; font-size: 13px; margin-top: 22px; line-height: 1.4; }
+  .etat { color: #e0e0e6; font-size: 15px; margin: 18px 0 4px; white-space: pre-line; min-height: 20px; }
+  button.b, label.b { display: block; width: 100%; margin-top: 10px; padding: 14px 16px; border: 0; border-radius: 12px; background: #3a3a42;
+    color: #fff; font-size: 17px; font-family: inherit; text-align: center; }
+  button.b:disabled { opacity: .4; }
+  .orange { background: #c2571f !important; }
+  .rangee { display: flex; gap: 10px; }
+  .rangee button { flex: 1; background: #26262c; }
+  .rangee button.choisi { background: #4a4a56; outline: 2px solid #e6782a; }
+  input[type=file] { display: none; }
+
+  #jeu { position: fixed; inset: 0; display: none; touch-action: none; background: #101014;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #jeu canvas { position: absolute; image-rendering: pixelated; background: #000; }
+  .t { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #3a3a48;
+    color: #fff; font-weight: 600; }
+  .t.rond { border-radius: 50%; }
+  .t.actif { background: #e6782a; }
+  #croix { position: absolute; border-radius: 50%; background: #2a2a34; }
+  #croix::before, #croix::after { content: ""; position: absolute; background: #4a4a5a; border-radius: 6px; }
+  #croix::before { left: 36%; right: 36%; top: 8%; bottom: 8%; }
+  #croix::after { top: 36%; bottom: 36%; left: 8%; right: 8%; }
+  #voile { position: fixed; inset: 0; display: none; background: rgba(16,16,20,.88); align-items: center; justify-content: center;
+    flex-direction: column; padding: 24px; text-align: center; font-size: 17px; white-space: pre-line; z-index: 5; }
+  #voile .boite { width: 100%; max-width: 420px; }
+  #liste { max-height: 50vh; overflow-y: auto; text-align: left; margin-top: 10px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #liste div { padding: 12px 8px; border-bottom: 1px solid #33333c; }
+  #cherche { width: 100%; padding: 12px; border-radius: 10px; border: 0; font-size: 17px; background: #26262c; color: #fff; -webkit-user-select: text; user-select: text; }
+</style>
+</head>
+<body>
+<div id="accueil">
+  <h1>IronMON FR</h1>
+  <div class="clair">Kaizo en français · version web d'essai</div>
+  <div id="pageJeu"></div>
+  <div class="note">La ROM n'est pas fournie : utilisez votre propre copie du jeu. Elle reste sur votre appareil, rien n'est envoyé.<br>
+    Sur iPhone : bouton Partager de Safari, puis « Sur l'écran d'accueil », pour l'ouvrir en plein écran.</div>
+</div>
+<div id="jeu">
+  <canvas id="ecran"></canvas>
+  <canvas id="tracker"></canvas>
+  <div id="croix"></div>
+</div>
+<div id="voile"><div class="boite" id="boite"></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
