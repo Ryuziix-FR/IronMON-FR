@@ -1,12 +1,12 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js?v=6';
-import { appliquerVcdiff } from './vcdiff.js?v=6';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=7';
+import { appliquerVcdiff } from './vcdiff.js?v=7';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '6';
+const V = '7';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -343,6 +343,11 @@ function dessinerListe(l) {
         c.fillStyle = coul(k); c.font = `${style.includes('italic') ? 'italic ' : ''}${style.includes('bold') ? 'bold ' : ''}${taille * 1.08}px -apple-system, Roboto, "Segoe UI", sans-serif`;
         // l'appli Android écrit en police étroite (Roboto Condensed) ; ici on resserre la police du système d'autant
         if (nds && texte.trim()) etendue(x, y, x + 2 + c.measureText(texte).width * ETROIT, y + taille * 1.4);
+        // marques +, − et = des statistiques (tracker DS) : case de 8 sur 8, texte posé 1 plus haut ; on centre le signe dedans
+        if (nds && (texte === '+' || texte === '_' || texte === '=')) {
+          c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${taille}px -apple-system, Roboto, "Segoe UI", sans-serif`;
+          c.fillText(texte === '_' ? '−' : texte, x + 4.5, y + 5.6); c.restore(); break;
+        }
         c.save(); c.translate(x + 1.6, y + taille * 1.08 + 0.6); c.scale(ETROIT, 1); c.fillText(texte, 0, 0); c.restore(); break; }
       case 6: { const b = image(chaine()); const x = e(), y = e(), w = e(), h = e(); if (b) { const W = w < 0 ? b.width : w, H = h < 0 ? b.height : h; etendue(x, y, x + W, y + H); c.drawImage(b, x, y, W, H); } break; }
       case 7: { const b = image(chaine()); const ox = e(), oy = e(), ol = e(), oh = e(), x = e(), y = e(), w = e(), h = e();
@@ -603,7 +608,7 @@ function choisir(demande) {
     ctxEcran = $('ecran').getContext('2d'); ctxTracker = $('tracker').getContext('2d'); ctxBas = $('bas').getContext('2d'); imageJeu = new ImageData(JEU_L, JEU_H);
     creerBoutons(); brancherToucher(); await ouvrir(jeux.find(j => j.id === pref('jeu')) || null);
     // Essai sur le PC seulement (le serveur local sert une ROM d'essai sous /rom-essai/) : index.html?essai
-    if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, saut: (n) => api.saut(n), souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
+    if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, saut: (n) => api.saut(n), dessiner: (o) => { derniereListe = o; aRedessiner = true; peindre(); },souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { $('pageJeu').textContent = 'Erreur au démarrage : ' + (e.message || e); }
 })();
