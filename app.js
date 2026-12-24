@@ -263,6 +263,7 @@ let dernier = 0, retard = 0, compteur = 0, enPause = false;
 function boucle(t) {
   if (!tourne) return;
   requestAnimationFrame(boucle);
+  lireManette();
   if (enPause) { dernier = t; return; }
   retard += Math.min(t - dernier, 100) * vitesse; dernier = t;
   let n = 0;
@@ -273,7 +274,7 @@ function boucle(t) {
 function uneImage(premiere) {
   if (crans) { const c = Math.sign(crans); crans -= c; api.molette(c); }
   if (nds) { api.stylet(stylet.x, stylet.y, stylet.bas ? 1 : 0); if (stylet.bas && ++stylet.vues >= 3 && stylet.relache) { stylet.bas = false; stylet.relache = false; } }
-  api.image(forcees > 0 ? (forcees--, jeu.combinaison.reduce((m, t) => m | BITS[t], 0)) : touches, souris.x, souris.y, souris.bas ? 1 : 0, 1);
+  api.image(forcees > 0 ? (forcees--, jeu.combinaison.reduce((m, t) => m | BITS[t], 0)) : touches | touchesManette, souris.x, souris.y, souris.bas ? 1 : 0, 1);
   if (souris.bas && ++souris.vues >= 4 && souris.relache) { souris.bas = false; souris.relache = false; }
   const n = api.audio(api.son, 4096);
   if (n > 0 && vitesse === 1 && audio.state === 'running') son(n);
@@ -372,6 +373,9 @@ function place(e, x, y, w, h) { Object.assign(e.style, { left: x + 'px', top: y 
 function disposer() {
   const W = innerWidth, H = innerHeight, ecran = $('ecran'), tr = $('tracker');
   const b = Object.fromEntries(boutons.map(x => [x.texte, x.e]));
+  for (const x of boutons) if (x.masque) x.e.style.display = manette || ((x.texte === 'X' || x.texte === 'Y') && !nds) ? 'none' : 'flex';
+  $('croix').style.display = manette ? 'none' : 'block';
+  if (manette) return disposerManette(W, H, ecran, tr, b);
   if (nds) return disposerNds(W, H, ecran, tr, b);
   if (H >= W) { // portrait : jeu en haut, tracker dessous à gauche, petites touches à droite, croix et A/B en bas
     const hJeu = Math.min(W * 2 / 3, H * 0.36); const lJeu = hJeu * 1.5, xJeu = (W - lJeu) / 2;
@@ -418,6 +422,47 @@ function disposerNds(W, H, ecran, tr, b) {
     place($('croix'), xD, yB, c, c); losange(xD + lD - c, yB, c);
   }
 }
+function changerVitesse() {
+  const bv = boutons.find(b => b.texte === '»');
+  vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1; bv.e.textContent = vitesse === 1 ? '»' : 'x' + vitesse; bv.e.classList.toggle('actif', vitesse > 1);
+}
+
+// ---------- manette (Bluetooth ou USB) ----------
+// Dès qu'une manette est branchée, les touches à l'écran s'effacent et le jeu prend la place.
+// Boutons placés comme sur une console Nintendo : A à droite, B en bas, X en haut, Y à gauche. Gâchette droite (R2/ZR) = vitesse.
+let manette = false, touchesManette = 0, gachette = false;
+const PLAN = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'Select'], [9, 'Start'], [12, 'Up'], [13, 'Down'], [14, 'Left'], [15, 'Right']];
+function lireManette() {
+  if (window.essaiManette) { if (!manette) { manette = true; if (tourne) disposer(); } return; } // essai sur PC, sans manette
+  let g = null;
+  if (navigator.getGamepads) for (const x of navigator.getGamepads()) if (x && x.connected && x.buttons.length >= 4) { g = x; break; }
+  if (!!g !== manette) { manette = !!g; touchesManette = 0; if (tourne) disposer(); }
+  if (!g) return;
+  let m = 0; const b = g.buttons, enfonce = i => b[i] && (b[i].pressed || b[i].value > 0.5);
+  for (const [i, t] of PLAN) if (enfonce(i)) m |= BITS[t];
+  const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+  if (ax > 0.5) m |= BITS.Right; if (ax < -0.5) m |= BITS.Left; if (ay > 0.5) m |= BITS.Down; if (ay < -0.5) m |= BITS.Up;
+  if (!nds) m &= ~(BITS.X | BITS.Y);
+  touchesManette = m;
+  const v = enfonce(7); if (v && !gachette) changerVitesse(); gachette = v;
+}
+/** Disposition sans touches à l'écran : seuls restent la vitesse et le menu, dans un coin. */
+function disposerManette(W, H, ecran, tr, b) {
+  const bas = $('bas'), c = Math.max(38, Math.min(W, H) * 0.11);
+  if (!nds) {
+    if (H >= W) { const lJ = Math.min(W, (H * 0.5) * 1.5), hJ = lJ / 1.5; place(ecran, (W - lJ) / 2, 0, lJ, hJ);
+      const hT = Math.min(H - hJ - c - 16, W * 160 / 150), lT = hT * 150 / 160; place(tr, (W - lT) / 2, hJ + 6, lT, hT); }
+    else { const e = Math.min(W / 390, H / 160), x = (W - 390 * e) / 2; place(tr, x, (H - 160 * e) / 2, 150 * e, 160 * e); place(ecran, x + 150 * e, (H - 160 * e) / 2, 240 * e, 160 * e); }
+  } else {
+    const rt = utileL / utileH;
+    if (H >= W) { const hA = Math.min(W * 0.75, H * 0.36), lA = hA / 0.75; place(ecran, (W - lA) / 2, 0, lA, hA); place(bas, (W - lA) / 2, hA + 2, lA, hA);
+      let hT = H - 2 * hA - 10, lT = hT * rt; if (lT > W - 2 * c - 20) { lT = W - 2 * c - 20; hT = lT / rt; } place(tr, 4, 2 * hA + 6, lT, hT); }
+    else { const lA = Math.min(H / 0.75, W * 0.62), hA = lA * 0.75; place(ecran, 0, (H - hA) / 2, lA, hA);
+      const lD = W - lA - 6, lB = Math.min(lD, H * 0.6 / 0.75), hB = lB * 0.75; place(bas, lA + 6 + (lD - lB) / 2, 0, lB, hB);
+      let hT = H - hB - 6, lT = hT * rt; if (lT > lD - c - 8) { lT = lD - c - 8; hT = lT / rt; } place(tr, lA + 6, hB + 4, lT, hT); }
+  }
+  place(b['»'], W - c - 6, H - 2 * c - 14, c, c); place(b['≡'], W - c - 6, H - c - 6, c, c);
+}
 const doigts = new Map();   // pointerId -> { x, y, zone: 'touche' | 'souris', surJeu, refY, glisse }
 const dans = (e, x, y, tol = 0) => { const r = e.getBoundingClientRect(); return x > r.left - tol && x < r.right + tol && y > r.top - tol && y < r.bottom + tol; };
 function coordSouris(x, y, surJeu) {
@@ -452,7 +497,7 @@ function brancherToucher() {
     ev.preventDefault(); audio && audio.resume();
     const x = ev.clientX, y = ev.clientY, surTouche = dans($('croix'), x, y, 10) || boutons.some(b => dans(b.e, x, y, 8));
     const bv = boutons.find(b => b.texte === '»'), bm = boutons.find(b => b.texte === '≡');
-    if (dans(bv.e, x, y)) { vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1; bv.e.textContent = vitesse === 1 ? '»' : 'x' + vitesse; bv.e.classList.toggle('actif', vitesse > 1); return; }
+    if (dans(bv.e, x, y)) return changerVitesse();
     if (dans(bm.e, x, y)) return menu();
     if (nds && !surTouche && dans($('bas'), x, y)) { doigts.set(ev.pointerId, { x, y, zone: 'stylet' }); poserStylet(x, y, true); return; }
     const surJeu = !surTouche && dans($('ecran'), x, y), surTracker = !surTouche && dans($('tracker'), x, y);
@@ -478,6 +523,7 @@ function brancherToucher() {
   };
   z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
   addEventListener('resize', () => tourne && disposer());
+  addEventListener('gamepadconnected', () => lireManette()); addEventListener('gamepaddisconnected', () => lireManette());
   document.addEventListener('visibilitychange', () => { if (document.hidden && tourne) garder(); });
   // clavier (essais sur ordinateur) : flèches, X = A, W ou Z = B, Entrée = Start, Retour arrière = Select, Q = L, S = R
   const clavier = { ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128, x: 1, w: 2, z: 2, Enter: 8, Backspace: 4, q: 512, s: 256 };
