@@ -219,7 +219,7 @@ async function lancerSeed() {
   if (!api.demarrer(cheminSeed, cheminSav, '/tracker', nom, (await sha1(seed)).toUpperCase())) throw new Error('Le jeu n\'a pas démarré.');
   if (jeu.console === 'nds') { try { M.FS.unlink(cheminSeed); } catch (e) {} } // le moteur DS a sa copie : on rend la mémoire
   nds = api.console() === 1; JEU_L = api.largeur(); JEU_H = api.hauteur(); HAUT_H = nds ? JEU_H / 2 : JEU_H;
-  TRACKER_L = nds ? 199 : 150; TRACKER_H = nds ? 192 : 160; ECH = nds ? 3 : 4; utileL = nds ? 150 : TRACKER_L; utileH = nds ? 141 : TRACKER_H;
+  TRACKER_L = nds ? 256 : 150; TRACKER_H = nds ? 192 : 160; ECH = nds ? 3 : 4; utileL = nds ? 160 : TRACKER_L; utileH = nds ? 144 : TRACKER_H; calme = calmeL = calmeH = 0;
   DUREE = nds ? 1000 * 560190 / 33513982 : 1000 * 280896 / 16777216;
   calque.width = (JEU_L + TRACKER_L) * ECH; calque.height = JEU_H * ECH;
   tamponJeu.width = JEU_L; tamponJeu.height = JEU_H; imageJeu = new ImageData(JEU_L, JEU_H);
@@ -227,7 +227,7 @@ async function lancerSeed() {
   for (const b of boutons) if (b.texte === 'X' || b.texte === 'Y') b.e.style.display = nds ? 'flex' : 'none';
   images.clear(); derniereListe = null;
 }
-let utileL = 150, utileH = 160;
+let utileL = 150, utileH = 160, calme = 0, calmeL = 0, calmeH = 0;
 const empreinte = o => { let h = o.length; for (let i = 0; i < o.length; i += 97) h = (h * 31 + o[i]) | 0; return h + ''; };
 
 /** Sauvegarde du jeu et réglages du tracker : recopiés dans le rangement local quand ils changent. */
@@ -274,7 +274,7 @@ function boucle(t) {
 function uneImage(premiere) {
   if (crans) { const c = Math.sign(crans); crans -= c; api.molette(c); }
   if (nds) { api.stylet(stylet.x, stylet.y, stylet.bas ? 1 : 0); if (stylet.bas && ++stylet.vues >= 3 && stylet.relache) { stylet.bas = false; stylet.relache = false; } }
-  api.image(forcees > 0 ? (forcees--, jeu.combinaison.reduce((m, t) => m | BITS[t], 0)) : touches | touchesManette, souris.x, souris.y, souris.bas ? 1 : 0, 1);
+  api.image(forcees > 0 ? (forcees--, jeu.combinaison.reduce((m, t) => m | BITS[t], 0)) : touches | touchesManette | touchesClavier, souris.x, souris.y, souris.bas ? 1 : 0, 1);
   if (souris.bas && ++souris.vues >= 4 && souris.relache) { souris.bas = false; souris.relache = false; }
   const n = api.audio(api.son, 4096);
   if (n > 0 && vitesse === 1 && audio.state === 'running') son(n);
@@ -322,18 +322,22 @@ function dessinerListe(l) {
         if (fond >>> 24) { c.fillStyle = coul(fond); c.fillRect(x + 1, y + 1, w - 1, h - 1); }
         if (trait >>> 24) { c.fillStyle = coul(trait); c.fillRect(x, y, w + 1, 1); c.fillRect(x, y + h, w + 1, 1); c.fillRect(x, y + 1, 1, h - 1); c.fillRect(x + w, y + 1, 1, h - 1); } break; }
       case 2: { const x1 = e(), y1 = e(), x2 = e(), y2 = e(); const k = coul(e());
+        etendue(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) + 1, Math.max(y1, y2) + 1);
         if (x1 === x2 || y1 === y2) { c.fillStyle = k; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1) + 1, Math.abs(y2 - y1) + 1); }
         else { c.strokeStyle = k; c.beginPath(); c.moveTo(x1 + .5, y1 + .5); c.lineTo(x2 + .5, y2 + .5); c.stroke(); } break; }
-      case 3: { const x = e(), y = e(); c.fillStyle = coul(e()); c.fillRect(x, y, 1, 1); break; }
+      case 3: { const x = e(), y = e(); etendue(x, y, x + 1, y + 1); c.fillStyle = coul(e()); c.fillRect(x, y, 1, 1); break; }
       case 4: { const x = e(), y = e(), w = e(), h = e(), trait = e(), fond = e();
+        etendue(x, y, x + w + 1, y + h + 1);
         c.beginPath(); c.ellipse(x + .5 + w / 2, y + .5 + h / 2, w / 2, h / 2, 0, 0, 6.2832);
         if (fond >>> 24) { c.fillStyle = coul(fond); c.fill(); } if (trait >>> 24) { c.strokeStyle = coul(trait); c.stroke(); } break; }
       case 5: { const x = e(), y = e(), k = e(), taille = e(); const texte = chaine(); chaine(); const style = chaine();
         c.fillStyle = coul(k); c.font = `${style.includes('italic') ? 'italic ' : ''}${style.includes('bold') ? 'bold ' : ''}${taille * 1.08}px -apple-system, Roboto, "Segoe UI", sans-serif`;
         // l'appli Android écrit en police étroite (Roboto Condensed) ; ici on resserre la police du système d'autant
+        if (nds && texte.trim()) etendue(x, y, x + 2 + c.measureText(texte).width * ETROIT, y + taille * 1.4);
         c.save(); c.translate(x + 1.6, y + taille * 1.08 + 0.6); c.scale(ETROIT, 1); c.fillText(texte, 0, 0); c.restore(); break; }
       case 6: { const b = image(chaine()); const x = e(), y = e(), w = e(), h = e(); if (b) { const W = w < 0 ? b.width : w, H = h < 0 ? b.height : h; etendue(x, y, x + W, y + H); c.drawImage(b, x, y, W, H); } break; }
       case 7: { const b = image(chaine()); const ox = e(), oy = e(), ol = e(), oh = e(), x = e(), y = e(), w = e(), h = e();
+        etendue(x, y, x + (w < 0 ? ol : w), y + (h < 0 ? oh : h));
         if (b) c.drawImage(b, ox, oy, ol, oh, x, y, w < 0 ? ol : w, h < 0 ? oh : h); break; }
       case 8: images.clear(); break;
       case 9: { const n = e(); c.beginPath(); for (let i = 0; i < n; i++) { const x = e() + .5, y = e() + .5; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath();
@@ -341,7 +345,12 @@ function dessinerListe(l) {
       default: return;
     }
   }
-  if (nds && bx > JEU_L) { const l = Math.min(TRACKER_L, Math.ceil(bx - JEU_L)), h = Math.min(JEU_H, Math.ceil(by)); if (l !== utileL || h !== utileH) { utileL = l; utileH = h; disposer(); } }
+  if (nds) { // la partie montrée grandit tout de suite et ne rétrécit qu'après un moment de calme
+    const l = Math.max(160, Math.min(TRACKER_L, Math.floor((Math.floor(bx - JEU_L) + 11) / 8) * 8)), h = Math.max(128, Math.min(JEU_H, Math.floor((Math.floor(by) + 7) / 8) * 8));
+    if (l > utileL || h > utileH) { utileL = Math.max(l, utileL); utileH = Math.max(h, utileH); calme = calmeL = calmeH = 0; disposer(); }
+    else if (l < utileL || h < utileH) { calmeL = Math.max(calmeL, l); calmeH = Math.max(calmeH, h); if (++calme >= 45) { utileL = calmeL; utileH = calmeH; calme = calmeL = calmeH = 0; disposer(); } }
+    else calme = calmeL = calmeH = 0;
+  }
 }
 function peindre() {
   if (aRedessiner && derniereListe) { aRedessiner = false; dessinerListe(derniereListe); }
@@ -373,9 +382,9 @@ function place(e, x, y, w, h) { Object.assign(e.style, { left: x + 'px', top: y 
 function disposer() {
   const W = innerWidth, H = innerHeight, ecran = $('ecran'), tr = $('tracker');
   const b = Object.fromEntries(boutons.map(x => [x.texte, x.e]));
-  for (const x of boutons) if (x.masque) x.e.style.display = manette || ((x.texte === 'X' || x.texte === 'Y') && !nds) ? 'none' : 'flex';
-  $('croix').style.display = manette ? 'none' : 'block';
-  if (manette) return disposerManette(W, H, ecran, tr, b);
+  for (const x of boutons) if (x.masque) x.e.style.display = sansTouches() || ((x.texte === 'X' || x.texte === 'Y') && !nds) ? 'none' : 'flex';
+  $('croix').style.display = sansTouches() ? 'none' : 'block';
+  if (sansTouches()) return disposerManette(W, H, ecran, tr, b);
   if (nds) return disposerNds(W, H, ecran, tr, b);
   if (H >= W) { // portrait : jeu en haut, tracker dessous à gauche, petites touches à droite, croix et A/B en bas
     const hJeu = Math.min(W * 2 / 3, H * 0.36); const lJeu = hJeu * 1.5, xJeu = (W - lJeu) / 2;
@@ -430,7 +439,10 @@ function changerVitesse() {
 // ---------- manette (Bluetooth ou USB) ----------
 // Dès qu'une manette est branchée, les touches à l'écran s'effacent et le jeu prend la place.
 // Boutons placés comme sur une console Nintendo : A à droite, B en bas, X en haut, Y à gauche. Gâchette droite (R2/ZR) = vitesse.
-let manette = false, touchesManette = 0, gachette = false;
+let manette = false, touchesManette = 0, gachette = false, touchesClavier = 0;
+// Ordinateur (souris précise, pas d'écran tactile) : on joue au clavier, les touches à l'écran sont inutiles.
+const ordinateur = matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
+const sansTouches = () => manette || ordinateur;
 const PLAN = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'Select'], [9, 'Start'], [12, 'Up'], [13, 'Down'], [14, 'Left'], [15, 'Right']];
 function lireManette() {
   if (window.essaiManette) { if (!manette) { manette = true; if (tourne) disposer(); } return; } // essai sur PC, sans manette
@@ -525,11 +537,20 @@ function brancherToucher() {
   addEventListener('resize', () => tourne && disposer());
   addEventListener('gamepadconnected', () => lireManette()); addEventListener('gamepaddisconnected', () => lireManette());
   document.addEventListener('visibilitychange', () => { if (document.hidden && tourne) garder(); });
-  // clavier (essais sur ordinateur) : flèches, X = A, W ou Z = B, Entrée = Start, Retour arrière = Select, Q = L, S = R
-  const clavier = { ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128, x: 1, w: 2, z: 2, Enter: 8, Backspace: 4, q: 512, s: 256 };
-  let auClavier = 0;
-  addEventListener('keydown', e => { const m = clavier[e.key]; if (m && tourne && !enPause) { auClavier |= m; touches = auClavier; e.preventDefault(); } });
-  addEventListener('keyup', e => { const m = clavier[e.key]; if (m) { auClavier &= ~m; touches = auClavier; } });
+  // clavier : flèches, X = A, W ou Z = B, D = X, C = Y, Q = L, S = R, Entrée = Start, Retour arrière = Select, Espace = vitesse, Échap = menu
+  const clavier = { ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128, x: 1, w: 2, z: 2, d: 1024, c: 2048, Enter: 8, Backspace: 4, q: 512, s: 256 };
+  addEventListener('keydown', e => {
+    if (!tourne || e.target.tagName === 'INPUT') return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, m = clavier[k];
+    if (enPause) return;
+    if (m) { touchesClavier |= m; e.preventDefault(); }
+    else if (k === ' ' && !e.repeat) { changerVitesse(); e.preventDefault(); }
+    else if (k === 'Escape') menu();
+  });
+  addEventListener('keyup', e => { const m = clavier[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (m) touchesClavier &= ~m; });
+  addEventListener('blur', () => { touchesClavier = 0; });
+  // molette de la souris sur le tracker ou l'écran : défilement des listes (logs)
+  z.addEventListener('wheel', e => { if (dans($('tracker'), e.clientX, e.clientY) || dans($('ecran'), e.clientX, e.clientY)) { coordSouris(e.clientX, e.clientY, dans($('ecran'), e.clientX, e.clientY)); crans = Math.max(-6, Math.min(6, crans + Math.sign(e.deltaY))); e.preventDefault(); } }, { passive: false });
 }
 
 // ---------- voile : attente, menu, choix d'un favori ----------
@@ -544,6 +565,7 @@ function menu() {
   bouton('Nouvelle seed', 'orange', () => { if (confirm('Lancer une nouvelle seed ? La partie en cours sera remplacée.')) { voile(null); enPause = false; forcees = 12; } });
   bouton('Reprendre la partie', '', () => { voile(null); enPause = false; });
   bouton('Quitter', '', quitter);
+  if (ordinateur) { const a = document.createElement('div'); a.className = 'note'; a.style.textAlign = 'left'; a.textContent = 'Clavier : flèches pour se déplacer · X = A · W ou Z = B' + (nds ? ' · D = X · C = Y' : '') + ' · Q = L · S = R · Entrée = Start · Retour arrière = Select · Espace = vitesse · Échap = ce menu. Souris : clic sur le tracker' + (nds ? ' et sur l\'écran du bas' : '') + ', molette pour faire défiler. Une manette branchée est reconnue.'; b.appendChild(a); }
 }
 function choisir(demande) {
   enPause = true;
