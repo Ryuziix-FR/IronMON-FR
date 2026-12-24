@@ -1,12 +1,12 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js?v=7';
-import { appliquerVcdiff } from './vcdiff.js?v=7';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=8';
+import { appliquerVcdiff } from './vcdiff.js?v=8';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '7';
+const V = '8';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -71,7 +71,7 @@ async function afficher() {
   }
   if (seed) ajoute('button', 'b', `Continuer · ${d.nom}`).onclick = () => !occupe && jouer();
   const n = ajoute('button', 'b orange', `Nouvelle partie · ${d.nom}`); n.disabled = !pret;
-  n.onclick = () => !occupe && travail('Création de la seed…\n' + (jeu.console === 'nds' ? '(jusqu\'à une ou deux minutes sur DS)' : '(le premier lancement demande une dizaine de secondes)'), () => creerSeed(false)).then(ok => ok && jouer());
+  n.onclick = () => !occupe && travail('Création de la seed…\n' + (jeu.console === 'nds' ? '(jusqu\'à une ou deux minutes sur DS)' : '(le premier lancement demande une dizaine de secondes)'), () => creerSeed(false)).then(ok => ok && (jeu.console === 'nds' ? relancer() : jouer()));
   if (seed) { // la sauvegarde du jeu : à mettre à l'abri dans Fichiers, ou à reprendre d'un autre appareil
     const r = ajoute('div', 'rangee', '');
     const ex = document.createElement('button'); ex.className = 'b'; ex.textContent = 'Exporter la sauvegarde'; ex.style.fontSize = '15px'; r.appendChild(ex);
@@ -99,7 +99,11 @@ async function importer(fichier) {
   for (const o of jeu.origines) {
     try {
       if (rom.length < o.utile) throw new Error('Ce fichier est trop petit pour être la ROM attendue.');
-      const source = new Uint8Array(o.taille).fill(0xFF); source.set(rom.subarray(0, o.utile));
+      // ROM de la taille attendue : on travaille dessus sans en faire une copie (une ROM DS pèse jusqu'à 512 Mo).
+      // Possible seulement si les essais suivants lisent moins loin que celui-ci.
+      let source;
+      if (rom.length === o.taille && jeu.origines.every(x => x.utile <= o.utile)) { source = rom; source.fill(0xFF, o.utile); }
+      else { source = new Uint8Array(o.taille).fill(0xFF); source.set(rom.subarray(0, o.utile)); }
       const patchs = []; for (const p of o.patchs) patchs.push(await lire(`jeux/${jeu.id}/${p}`));
       let r;
       try { r = patcher(source, patchs[0]); }
@@ -300,9 +304,12 @@ function son(n) {
   if (prochainSon > t + 0.3) return;
   const s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(prochainSon); prochainSon += n / 48000;
 }
+// Jeux DS : la création d'une seed occupe beaucoup de mémoire (le randomiseur garde la ROM entière).
+// On recharge donc la page avant de jouer : tout est rendu, et le jeu démarre aussitôt.
+function relancer() { voile('…'); try { sessionStorage.setItem('lancer', '1'); } catch (e) {} location.reload(); }
 async function nouvelleSeed() {
   enPause = true; voile('Création de la nouvelle seed…');
-  try { await garder(); api.arreter(); await creerSeed(true); await lancerSeed(); voile(null); }
+  try { await garder(); api.arreter(); await creerSeed(true); if (nds) return relancer(); await lancerSeed(); voile(null); }
   catch (e) { console.error(e); voile((e.message || e) + '\n\nTouchez pour revenir à l\'accueil.', quitter); }
   enPause = false;
 }
@@ -610,5 +617,7 @@ function choisir(demande) {
     // Essai sur le PC seulement (le serveur local sert une ROM d'essai sous /rom-essai/) : index.html?essai
     if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, saut: (n) => api.saut(n), dessiner: (o) => { derniereListe = o; aRedessiner = true; peindre(); },souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    let auto = false; try { auto = sessionStorage.getItem('lancer') === '1'; sessionStorage.removeItem('lancer'); } catch (e) {}
+    if (auto && jeu && await lu(`${jeu.id}/seed/${jouee().id}`)) jouer();
   } catch (e) { $('pageJeu').textContent = 'Erreur au démarrage : ' + (e.message || e); }
 })();

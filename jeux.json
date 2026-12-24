@@ -399,6 +399,100 @@
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
    "empreinteTracker": "ec8a121d9e3f681afe06a29ed26ae594"
+  },
+  {
+   "id": "noire25g",
+   "nom": "Noire 2",
+   "detail": "5e génération · Nintendo DS",
+   "generation": 5,
+   "console": "nds",
+   "code": "IRE",
+   "langues": "F",
+   "revision": 0,
+   "voulue": "Pokémon Version Noire 2 (France)",
+   "autres": {
+    "IRD": "Blanche 2",
+    "IRB": "Noire (la première)",
+    "IRA": "Blanche (la première)",
+    "IPK": "HeartGold"
+   },
+   "combinaison": [
+    "A",
+    "B",
+    "Start",
+    "Select"
+   ],
+   "journalDansTracker": true,
+   "origines": [
+    {
+     "patchs": [
+      "Patch_Ironmon_Noire2_FR.xdelta"
+     ],
+     "utile": 294568960,
+     "taille": 536870912,
+     "entete": "378:00000000000000000000000000000000000000000000000000000000000000000000000000000000;F80:6ec4154eb67c9560afdf19935e4bfdb408ddd667060374725d10ce4afcd3436ee2991157a3d104ee8074f46bc141de0d10238878fbc6ea553514a9fdfe6e964e1f19af080be23a66fbe9ab1ee441d4ace4affe7e65980e432d4208bdebece1631deba8ab6d938d3b984b2a07930d1a0409e62bee637e422be9e6fe5a6c282539",
+     "sha256": "ee4b5a29220634b108ac61a818d29b9dd3b81c48940fc7c3b884853a4b569932",
+     "sha256Patchee": "e304053143105d21c8e6b03480e7ba5e0a7b215734c1e283fcb2a11dfb61e508"
+    },
+    {
+     "patchs": [
+      "Patch_Ironmon_Noire2_FR_sans_DSi.xdelta"
+     ],
+     "utile": 293883392,
+     "taille": 293883392,
+     "entete": "378:00000000000000000000000000000000000000000000000000000000000000000000000000000000;F80:6ec4154eb67c9560afdf19935e4bfdb408ddd667060374725d10ce4afcd3436ee2991157a3d104ee8074f46bc141de0d10238878fbc6ea553514a9fdfe6e964e1f19af080be23a66fbe9ab1ee441d4ace4affe7e65980e432d4208bdebece1631deba8ab6d938d3b984b2a07930d1a0409e62bee637e422be9e6fe5a6c282539",
+     "sha256": "8694a7f6ca8a06ef17500d7e3dbb69acd4ccbf0e470279c9d881cff7111fc52c",
+     "sha256Patchee": "44f35cdb7be1e0ec6d9fb907caf6fac6159ab39720833cb324d0d5e7d7b74cae"
+    }
+   ],
+   "annexes": [
+    "customnames.rncn"
+   ],
+   "difficultes": [
+    {
+     "id": "kaizo",
+     "nom": "Kaizo",
+     "seed": "BlackWhite2_Kaizo_Auto_Randomized",
+     "preset": "BlackWhite2_Kaizo.rnqs"
+    },
+    {
+     "id": "ultimate",
+     "nom": "Ultimate",
+     "seed": "BlackWhite2_Ultimate_Auto_Randomized",
+     "preset": "BlackWhite2_Ultimate.rnqs"
+    },
+    {
+     "id": "standard",
+     "nom": "Standard",
+     "seed": "BlackWhite2_Standard_Auto_Randomized",
+     "preset": "BlackWhite2_Standard.rnqs"
+    },
+    {
+     "id": "kaizo2vs2",
+     "nom": "Kaizo 2vs2",
+     "duoDe": "kaizo",
+     "seed": "BlackWhite2_Kaizo_2vs2_Auto_Randomized",
+     "preset": "BlackWhite2_Kaizo_2vs2.rnqs"
+    },
+    {
+     "id": "ultimate2vs2",
+     "nom": "Ultimate 2vs2",
+     "duoDe": "ultimate",
+     "seed": "BlackWhite2_Ultimate_2vs2_Auto_Randomized",
+     "preset": "BlackWhite2_Ultimate_2vs2.rnqs"
+    },
+    {
+     "id": "standard2vs2",
+     "nom": "Standard 2vs2",
+     "duoDe": "standard",
+     "seed": "BlackWhite2_Standard_2vs2_Auto_Randomized",
+     "preset": "BlackWhite2_Standard_2vs2.rnqs"
+    }
+   ],
+   "extension": ".nds",
+   "randomiseur": "rando.jar",
+   "tracker": "tracker.zip",
+   "empreinteTracker": "97aa0f0d96f41f59393e2aa89b9b03f4"
   }
  ]
 }
