@@ -1,11 +1,14 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js';
-import { appliquerVcdiff } from './vcdiff.js';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=6';
+import { appliquerVcdiff } from './vcdiff.js?v=6';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
-const lire = async u => { const r = await fetch(u); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
+// Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
+const V = '6';
+const frais = { cache: 'no-cache' };
+const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
 // ---------- rangement local (IndexedDB) ----------
 const base = new Promise((ok, non) => { const r = indexedDB.open('ironmon-fr', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
@@ -183,17 +186,17 @@ let audio, prochainSon = 0, trackerGarde = new Map();
 
 async function chargerCoeur() {
   if (M) return;
-  const creer = (await import('./coeur/ironmon.js')).default;
-  M = await creer({ locateFile: f => 'coeur/' + f, print: t => console.log(t), printErr: t => console.warn(t) });
+  const creer = (await import('./coeur/ironmon.js?v=' + V)).default;
+  M = await creer({ locateFile: f => 'coeur/' + f + '?v=' + V, print: t => console.log(t), printErr: t => console.warn(t) });
   const c = M.cwrap;
   api = {
     demarrer: c('coeur_demarrer', 'number', ['string', 'string', 'string', 'string', 'string']), image: c('coeur_image', null, ['number', 'number', 'number', 'number', 'number']),
     video: c('coeur_video', 'number', []), audio: c('coeur_audio', 'number', ['number', 'number']), sauver: c('coeur_sauver', 'number', []), arreter: c('coeur_arreter', null, []),
-    molette: c('coeur_molette', null, ['number']), stylet: c('coeur_stylet', null, ['number', 'number', 'number']), console: c('coeur_console', 'number', []), largeur: c('coeur_largeur', 'number', []), hauteur: c('coeur_hauteur', 'number', []), choixDemande: c('coeur_choix_demande', 'number', []), choixReponse: c('coeur_choix_reponse', null, ['number']),
+    molette: c('coeur_molette', null, ['number']), saut: c('coeur_saut', null, ['number']),stylet: c('coeur_stylet', null, ['number', 'number', 'number']), console: c('coeur_console', 'number', []), largeur: c('coeur_largeur', 'number', []), hauteur: c('coeur_hauteur', 'number', []), choixDemande: c('coeur_choix_demande', 'number', []), choixReponse: c('coeur_choix_reponse', null, ['number']),
     dessin: c('web_dessin', 'number', []), dessinTaille: c('web_dessin_taille', 'number', []), erreur: c('web_erreur', 'string', []), demandeSeed: c('web_demande_seed', 'number', []),
   };
   // tracker : tous ses fichiers, puis par-dessus les réglages du joueur gardés d'une fois sur l'autre
-  const [index, bloc] = await Promise.all([fetch(`jeux/${jeu.id}/tracker.json`).then(r => r.json()), lire(`jeux/${jeu.id}/tracker.bin`)]);
+  const [index, bloc] = await Promise.all([fetch(`jeux/${jeu.id}/tracker.json`, frais).then(r => r.json()), lire(`jeux/${jeu.id}/tracker.bin`)]);
   const faits = new Set();
   const dossier = ch => { const d = ch.slice(0, ch.lastIndexOf('/')); if (!faits.has(d)) { M.FS.mkdirTree(d); faits.add(d); } };
   for (const [nom, pos, taille] of index) { const ch = '/tracker/' + nom; dossier(ch); M.FS.writeFile(ch, bloc.subarray(pos, pos + taille)); }
@@ -267,7 +270,13 @@ function boucle(t) {
   if (enPause) { dernier = t; return; }
   retard += Math.min(t - dernier, 100) * vitesse; dernier = t;
   let n = 0;
-  while (retard >= DUREE && n < 4 * vitesse) { retard -= DUREE; uneImage(n === 0); n++; }
+  // Jamais plus de ~12 ms de jeu par affichage : si l'appareil ne suit pas, on abandonne le retard
+  // au lieu de le rattraper (sinon chaque affichage coûte plus cher que le précédent et l'image saccade).
+  const debut = performance.now();
+  while (retard >= DUREE && n < 4 * vitesse) {
+    retard -= DUREE; uneImage(n === 0); n++;
+    if (performance.now() - debut > 12) { retard = 0; break; }
+  }
   if (retard > DUREE * 4) retard = 0;
   if (n) peindre();
 }
@@ -433,7 +442,7 @@ function disposerNds(W, H, ecran, tr, b) {
 }
 function changerVitesse() {
   const bv = boutons.find(b => b.texte === '»');
-  vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1; bv.e.textContent = vitesse === 1 ? '»' : 'x' + vitesse; bv.e.classList.toggle('actif', vitesse > 1);
+  vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1; if (nds) api.saut(vitesse - 1); bv.e.textContent = vitesse === 1 ? '»' : 'x' + vitesse; bv.e.classList.toggle('actif', vitesse > 1);
 }
 
 // ---------- manette (Bluetooth ou USB) ----------
@@ -587,14 +596,14 @@ function choisir(demande) {
 // ---------- départ ----------
 (async () => {
   try {
-    jeux = (await (await fetch('jeux.json')).json()).jeux;
+    jeux = (await (await fetch('jeux.json', frais)).json()).jeux;
     calque = document.createElement('canvas'); calque.width = (JEU_L + TRACKER_L) * ECH; calque.height = JEU_H * ECH; ctxCalque = calque.getContext('2d');
     tamponJeu = document.createElement('canvas'); tamponJeu.width = JEU_L; tamponJeu.height = JEU_H;
     $('ecran').width = JEU_L * ECH; $('ecran').height = JEU_H * ECH; $('tracker').width = TRACKER_L * ECH; $('tracker').height = JEU_H * ECH;
     ctxEcran = $('ecran').getContext('2d'); ctxTracker = $('tracker').getContext('2d'); ctxBas = $('bas').getContext('2d'); imageJeu = new ImageData(JEU_L, JEU_H);
     creerBoutons(); brancherToucher(); await ouvrir(jeux.find(j => j.id === pref('jeu')) || null);
     // Essai sur le PC seulement (le serveur local sert une ROM d'essai sous /rom-essai/) : index.html?essai
-    if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
+    if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, saut: (n) => api.saut(n), souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { $('pageJeu').textContent = 'Erreur au démarrage : ' + (e.message || e); }
 })();
