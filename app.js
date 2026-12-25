@@ -6,7 +6,7 @@ const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, p
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '12';
+const V = '13';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -80,6 +80,15 @@ async function afficher() {
     const fi = document.createElement('input'); fi.type = 'file'; im.appendChild(fi);
     fi.onchange = () => fi.files[0] && !occupe && importerSauvegarde(fi.files[0]);
   }
+  if (jeu.bonheur) {
+    const b = ajoute('button', 'b', 'Où est le PNJ du bonheur ?'); b.style.background = '#26262c';
+    const e = ajoute('div', 'etat', ''); e.hidden = true; b.onclick = () => { e.hidden = !e.hidden; };
+    const ligne = t => { const x = document.createElement('div'); x.textContent = t; x.style.margin = '12px 0 8px'; e.appendChild(x); };
+    const image = (n, alt) => { const x = document.createElement('img'); x.src = `images/bonheur${n}.png?v=${V}`; x.alt = alt; x.style.cssText = 'width:100%;border-radius:10px'; e.appendChild(x); };
+    ligne('Elle met le bonheur de toute votre équipe au maximum, autant de fois que vous voulez. Pratique pour les évolutions par bonheur.');
+    ligne('1. À Rosyères, entrez dans la maison à gauche de la Boutique, au-dessus du Centre Pokémon.'); image(1, 'Rosyères : la maison à gauche de la Boutique');
+    ligne('2. Parlez à la femme (elle se promène dans la pièce) et répondez OUI.'); image(2, 'La femme dans la maison');
+  }
   const c = ajoute('button', 'b', 'Changer de jeu'); c.style.background = '#26262c'; c.onclick = () => !occupe && ouvrir(null);
 }
 
@@ -95,7 +104,7 @@ async function importer(fichier) {
   if (rom[0] === 0x50 && rom[1] === 0x4B) throw new Error(`Ce fichier est un ZIP : extrayez-le d'abord, puis choisissez le fichier ${jeu.extension} qu'il contient.`);
   let derniere = 'Cette ROM n\'est pas reconnue.';
   const entiere = await sha256(rom);
-  if (jeu.origines.some(o => o.sha256Patchee === entiere)) return ecrit(jeu.id + '/base', rom); // déjà la ROM préparée
+  if (jeu.origines.some(o => o.sha256Patchee === entiere) || (jeu.evolutions || []).some(e => e.sha256 === entiere)) return ecrit(jeu.id + '/base', rom); // déjà la ROM préparée
   for (const o of jeu.origines) {
     try {
       if (rom.length < o.utile) throw new Error('Ce fichier est trop petit pour être la ROM attendue.');
@@ -159,9 +168,19 @@ async function java() {
     jars.add(jeu.id);
   }
 }
+/** Une ROM préparée par une version précédente reçoit les nouveautés du jeu, sans que le joueur la choisisse à nouveau. */
+async function evoluer(rom) {
+  if (!jeu.evolutions) return rom;
+  const h = await sha256(rom), e = jeu.evolutions.find(e => e.sha256 === h);
+  if (!e) return rom;
+  let r = rom; for (const p of e.patchs) r = patcher(r, await lire(`jeux/${jeu.id}/${p}`));
+  if (await sha256(r) !== e.sha256Patchee) throw new Error('La mise à jour du jeu n\'a pas donné le bon résultat. Choisissez à nouveau votre ROM.');
+  await ecrit(jeu.id + '/base', r); return r;
+}
 /** Crée la seed de la difficulté choisie ; garderSauvegarde : la sauvegarde du jeu est conservée (reset devant les Balls). */
 async function creerSeed(garderSauvegarde) {
-  const rom = await lu(jeu.id + '/base'); if (!rom) throw new Error('ROM absente.');
+  let rom = await lu(jeu.id + '/base'); if (!rom) throw new Error('ROM absente.');
+  rom = await evoluer(rom);
   await java();
   const d = jouee(), x = jeu.extension;
   cheerpOSAddStringFile('/str/base' + x, rom);

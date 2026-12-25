@@ -60873,7 +60873,7 @@ local function RandomizerLogParser(initialProgram)
         --indexed by version group, see GameInfo.lua
         ROUTE_NAME_TO_CORRECT_SET = {
              [1] = {
-                ["Lac Vérité"] = {
+                ["Lake Verity"] = {
                     ["Grass/Cave"] = "341"
                 },
                 ["Route 204"] = {
@@ -60882,7 +60882,8 @@ local function RandomizerLogParser(initialProgram)
                 }
             },
             [2] = {
-                ["Lac Vérité"] = {
+                ["Lake Verity"] = {
+                    ["Old Rod"] = "348",
                     ["Grass/Cave"] = "345"
                 },
                 ["Route 204"] = {

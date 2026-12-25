@@ -106,7 +106,19 @@
      "utile": 14929764,
      "taille": 16777216,
      "sha256": "fab3fe0de77753dc08de6b8224f3a378eb4c66e83d6c80cc9c7307abeaa9dedc",
-     "sha256Patchee": "63254babce1f83e73b51826f2ae4af8c1486aed838347d8c305336ec8315a452"
+     "sha256Patchee": "fef25e3a299ab8ee29cdbf536cf5ee47d83d18fdf17499a3a7493ea44c426f65"
+    }
+   ],
+   "bonheur": true,
+   "evolutions": [
+    {
+     "patchs": [
+      "Emeraude3G-bonheur.bps"
+     ],
+     "utile": 16777216,
+     "taille": 16777216,
+     "sha256": "63254babce1f83e73b51826f2ae4af8c1486aed838347d8c305336ec8315a452",
+     "sha256Patchee": "fef25e3a299ab8ee29cdbf536cf5ee47d83d18fdf17499a3a7493ea44c426f65"
     }
    ],
    "difficultes": [
@@ -233,7 +245,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "ff52e47bf7c1f1ef829b8c757165cbc3"
+   "empreinteTracker": "f208385ae1b3c3b4f321521572ce2731"
   },
   {
    "id": "platine4g",
@@ -315,7 +327,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "bc894e1557ff75fc380b6aa06ae8631b"
+   "empreinteTracker": "0efb8f5cd6fc5828ef61a3e7dab717fb"
   },
   {
    "id": "noire5g",
@@ -398,7 +410,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "c71a09d7376259ade5b39939dc85170a"
+   "empreinteTracker": "549ccc8854f329de6a89eebd0a9a62d5"
   },
   {
    "id": "noire25g",

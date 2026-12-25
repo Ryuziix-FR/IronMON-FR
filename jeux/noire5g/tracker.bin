@@ -64719,6 +64719,10 @@ local function RandomizerLogParser(initialProgram)
                 }
             },
             [4] = {
+                ["Veine Souterraine"] = {
+                    ["Grass/Cave"] = "181",
+                    ["Shaking Spots"] = "182"
+                },
                 ["Wellspring Cave"] = {
                     ["Grass/Cave"] = "181",
                     ["Shaking Spots"] = "182"
