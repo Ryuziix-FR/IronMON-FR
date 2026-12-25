@@ -74,7 +74,7 @@
    "extension": ".gba",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "8a9b43017c69ec0f295f48de92ebde0e"
+   "empreinteTracker": "94b4e09fc43322d344595d38ab5dd354"
   },
   {
    "id": "emeraude3g",
@@ -153,7 +153,7 @@
    "extension": ".gba",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "69d539d4a6fe814db0262e17294485bd"
+   "empreinteTracker": "dd917536748c2e288c7815968b903331"
   },
   {
    "id": "heartgold4g",
@@ -233,7 +233,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "a52b93dab4ba7adc95f2ab142e168608"
+   "empreinteTracker": "ff52e47bf7c1f1ef829b8c757165cbc3"
   },
   {
    "id": "platine4g",
@@ -315,7 +315,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "4571a11e1dec04edebb0dddcb20324f4"
+   "empreinteTracker": "bc894e1557ff75fc380b6aa06ae8631b"
   },
   {
    "id": "noire5g",
@@ -398,7 +398,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "ec8a121d9e3f681afe06a29ed26ae594"
+   "empreinteTracker": "c71a09d7376259ade5b39939dc85170a"
   },
   {
    "id": "noire25g",
@@ -492,7 +492,7 @@
    "extension": ".nds",
    "randomiseur": "rando.jar",
    "tracker": "tracker.zip",
-   "empreinteTracker": "97aa0f0d96f41f59393e2aa89b9b03f4"
+   "empreinteTracker": "98ae3217a618e6f20f70b892fd0ae937"
   }
  ]
 }

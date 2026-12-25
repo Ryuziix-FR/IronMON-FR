@@ -157038,7 +157038,22 @@ function TrackerScreen.drawFavorites()
 	for _, button in ipairs(favoritesButtons) do
 		Drawing.drawButton(button)
 	end
-endTrainerInfoScreen = {
+end
+
+-- ===== IronMON FR Android =====
+if IRONMON_ANDROID and android.saisir then
+	-- Note sur un Pokémon : la fenêtre de BizHawk n'existe pas, l'application montre une case de texte.
+	function TrackerScreen.openNotePadWindow(pokemonId, onCloseFunc)
+		if not PokemonData.isValid(pokemonId) then return end
+		local nom = PokemonData.Pokemon[pokemonId].name
+		android.saisir(string.format("%s (%s)", Resources.TrackerScreen.LeaveANote, nom), Tracker.getNote(pokemonId) or "", function(texte)
+			Tracker.TrackNote(pokemonId, texte)
+			Program.redraw(true)
+			if type(onCloseFunc) == "function" then onCloseFunc() end
+		end)
+	end
+end
+TrainerInfoScreen = {
 	Colors = {
 		text = "Default text",
 		highlight = "Intermediate text",

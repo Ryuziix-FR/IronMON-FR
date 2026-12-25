@@ -1,12 +1,12 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js?v=11';
-import { appliquerVcdiff } from './vcdiff.js?v=11';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=12';
+import { appliquerVcdiff } from './vcdiff.js?v=12';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '11';
+const V = '12';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -605,6 +605,14 @@ function choisir(demande) {
   const v = $('voile'), b = $('boite'); b.innerHTML = ''; v.style.display = 'flex'; v.onclick = null;
   const repondre = nom => { voile(null); enPause = false; if (nom === null) return api.choixReponse(0); const p = M.stringToNewUTF8(nom); api.choixReponse(p); M._free(p); };
   const titre = document.createElement('div'); titre.textContent = lignes[0].slice(1); titre.style.marginBottom = '10px'; b.appendChild(titre);
+  if (lignes[0][0] === '2') { // texte libre : note sur un Pokémon
+    const c = document.createElement('input'); c.id = 'cherche'; c.maxLength = 200; c.value = lignes.slice(1).join(' '); c.placeholder = 'Votre note…'; b.appendChild(c);
+    const bouton = (t, f, couleur) => { const e = document.createElement('button'); e.className = 'b' + (couleur ? ' ' + couleur : ''); e.textContent = t; e.onclick = f; b.appendChild(e); };
+    c.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); repondre(c.value.trim()); } else if (e.key === 'Escape') repondre(null); };
+    bouton('Enregistrer la note', () => repondre(c.value.trim()), 'orange'); bouton('Annuler', () => repondre(null));
+    setTimeout(() => c.focus(), 50);
+    return;
+  }
   const c = document.createElement('input'); c.id = 'cherche'; c.placeholder = 'Rechercher…'; b.appendChild(c);
   const l = document.createElement('div'); l.id = 'liste'; b.appendChild(l);
   const remplir = () => { l.innerHTML = ''; const q = simple(c.value); for (const n of noms.filter(n => simple(n).includes(q)).slice(0, 80)) { const e = document.createElement('div'); e.textContent = n; e.onclick = () => repondre(n); l.appendChild(e); } };

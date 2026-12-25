@@ -60798,6 +60798,16 @@ if IRONMON_ANDROID then
 			if id then callback(favoritesIndex, id) end
 		end)
 	end
+	-- Note sur un Pokémon adverse : l'application montre une case de texte.
+	if android.saisir then
+		function FormsUtils.createMainScreenNote(pokemonID, note, noteSettingFunction, drawingFunction)
+			if pokemonID == nil then return end
+			android.saisir("Note", note or "", function(texte)
+				noteSettingFunction(pokemonID, texte)
+				drawingFunction()
+			end)
+		end
+	end
 end
 local function LogInfo(
     initialPokemonList,
