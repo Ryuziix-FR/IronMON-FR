@@ -1,12 +1,12 @@
 // IronMON FR, version web d'essai (Rouge Feu). Même cœur que l'appli Android (coeur.c + mGBA + Lua, en WebAssembly),
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
-import { appliquerBps, sha256, sha1 } from './bps.js?v=10';
-import { appliquerVcdiff } from './vcdiff.js?v=10';
+import { appliquerBps, sha256, sha1 } from './bps.js?v=11';
+import { appliquerVcdiff } from './vcdiff.js?v=11';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '10';
+const V = '11';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -574,6 +574,8 @@ function brancherToucher() {
     if (m) { touchesClavier |= m; e.preventDefault(); }
     else if (k === ' ' && !e.repeat) { changerVitesse(); e.preventDefault(); }
     else if (k === 'Escape') menu();
+    // N = nouvelle seed : beaucoup de claviers ne transmettent pas quatre touches à la fois (A + B + Start + Select)
+    else if (k === 'n' && !e.repeat) { touchesClavier = 0; if (confirm('Lancer une nouvelle seed ? La partie en cours sera remplacée.')) forcees = 12; }
   });
   addEventListener('keyup', e => { const m = clavier[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (m) touchesClavier &= ~m; });
   addEventListener('blur', () => { touchesClavier = 0; });
@@ -593,7 +595,7 @@ function menu() {
   bouton('Nouvelle seed', 'orange', () => { if (confirm('Lancer une nouvelle seed ? La partie en cours sera remplacée.')) { voile(null); enPause = false; forcees = 12; } });
   bouton('Reprendre la partie', '', () => { voile(null); enPause = false; });
   bouton('Quitter', '', quitter);
-  if (ordinateur) { const a = document.createElement('div'); a.className = 'note'; a.style.textAlign = 'left'; a.textContent = 'Clavier : flèches pour se déplacer · X = A · W ou Z = B' + (nds ? ' · D = X · C = Y' : '') + ' · Q = L · S = R · Entrée = Start · Retour arrière = Select · Espace = vitesse · Échap = ce menu. Souris : clic sur le tracker' + (nds ? ' et sur l\'écran du bas' : '') + ', molette pour faire défiler. Une manette branchée est reconnue.'; b.appendChild(a); }
+  if (ordinateur) { const a = document.createElement('div'); a.className = 'note'; a.style.textAlign = 'left'; a.textContent = 'Clavier : flèches pour se déplacer · X = A · W ou Z = B' + (nds ? ' · D = X · C = Y' : '') + ' · Q = L · S = R · Entrée = Start · Retour arrière = Select · Espace = vitesse · N = nouvelle seed · Échap = ce menu. Souris : clic sur le tracker' + (nds ? ' et sur l\'écran du bas' : '') + ', molette pour faire défiler. Une manette branchée est reconnue.'; b.appendChild(a); }
 }
 function choisir(demande) {
   enPause = true;
