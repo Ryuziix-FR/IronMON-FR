@@ -6,7 +6,7 @@ const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, p
 
 const $ = id => document.getElementById(id);
 // Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs ne gardent pas l'ancienne.
-const V = '13';
+const V = '14';
 const frais = { cache: 'no-cache' };
 const lire = async u => { const r = await fetch(u, frais); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return new Uint8Array(await r.arrayBuffer()); };
 
@@ -267,7 +267,7 @@ async function garder() {
   for (const d of ['/tracker', '/tracker/ironmon_tracker', '/tracker/attempts', '/tracker/savedData']) {
    let noms; try { noms = M.FS.readdir(d); } catch (e) { continue; }
    for (const f of noms) {
-    if (!/\.(ini|tdat|txt|json|trackerdata|tdata|pt)$/i.test(f)) continue;
+    if (!/\.(ini|tdat|txt|json|trackerdata|tdata|pt|faves|pastlog|statistics)$/i.test(f)) continue;
     const ch = d + '/' + f; let o; try { o = M.FS.readFile(ch); } catch (e) { continue; }
     const e = o.length + ':' + o[o.length >> 1] + ':' + empreinte(o);
     // au premier passage on note seulement l'état des fichiers livrés ; ensuite tout fichier nouveau ou changé est gardé
