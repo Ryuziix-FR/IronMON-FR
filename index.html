@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#101014">
 <title>IronMON FR</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #101014; color: #fff; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
     overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #accueil { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px 28px; }
@@ -28,6 +28,8 @@
 
   #jeu { position: fixed; inset: 0; display: none; touch-action: none; background: #101014;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #jeu * { touch-action: none; }
+  #jeu.zoome, #jeu.zoome * { touch-action: pinch-zoom; }
   #jeu canvas { position: absolute; image-rendering: pixelated; background: #000; }
   .t { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #3a3a48;
     color: #fff; font-weight: 600; }
@@ -62,6 +64,6 @@
   <div id="croix"></div>
 </div>
 <div id="voile"><div class="boite" id="boite"></div></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

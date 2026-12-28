@@ -426,8 +426,10 @@ function creerBoutons() {
   }
 }
 function place(e, x, y, w, h) { Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', fontSize: Math.min(h * 0.42, w * 0.3) + 'px' }); }
+const zoome = () => !!window.visualViewport && visualViewport.scale > 1.01;
 function disposer() {
-  const W = innerWidth, H = innerHeight, ecran = $('ecran'), tr = $('tracker');
+  // page agrandie (iPhone) : innerWidth ne donne que la partie visible, on garde la taille de la page entière
+  const W = zoome() ? $('jeu').clientWidth : innerWidth, H = zoome() ? $('jeu').clientHeight : innerHeight, ecran = $('ecran'), tr = $('tracker');
   const b = Object.fromEntries(boutons.map(x => [x.texte, x.e]));
   for (const x of boutons) if (x.masque) x.e.style.display = sansTouches() || ((x.texte === 'X' || x.texte === 'Y') && !nds) ? 'none' : 'flex';
   $('croix').style.display = sansTouches() ? 'none' : 'block';
@@ -581,6 +583,12 @@ function brancherToucher() {
     majTouches();
   };
   z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
+  // iPhone : deux appuis rapides agrandissent la page malgré le réglage « pas de zoom ». On l'empêche en jeu ;
+  // si la page est déjà agrandie, on laisse les deux doigts la remettre à sa taille.
+  z.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', ev => { if (!zoome()) ev.preventDefault(); }, { passive: false });
+  const suivreZoom = () => { z.classList.toggle('zoome', zoome()); if (tourne) disposer(); };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', suivreZoom); suivreZoom(); }
   addEventListener('resize', () => tourne && disposer());
   addEventListener('gamepadconnected', () => lireManette()); addEventListener('gamepaddisconnected', () => lireManette());
   document.addEventListener('visibilitychange', () => { if (document.hidden && tourne) garder(); });
