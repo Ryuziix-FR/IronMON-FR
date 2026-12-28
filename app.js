@@ -376,10 +376,10 @@ function dessinerListe(l) {
         c.fillStyle = coul(k); c.font = `${style.includes('italic') ? 'italic ' : ''}${style.includes('bold') ? 'bold ' : ''}${taille * 1.08}px -apple-system, Roboto, "Segoe UI", sans-serif`;
         // l'appli Android écrit en police étroite (Roboto Condensed) ; ici on resserre la police du système d'autant
         if (nds && texte.trim()) etendue(x, y, x + 2 + c.measureText(texte).width * ETROIT, y + taille * 1.4);
-        // marques +, − et = des statistiques (tracker DS) : case de 8 sur 8, texte posé 1 plus haut ; on centre le signe dedans
+        // marques +, − et = des statistiques (tracker DS) : case de 8 sur 8 ; on centre le signe dedans (le tracker pose « = » 1 et « _ » 4 plus haut que « + »)
         if (nds && (texte === '+' || texte === '_' || texte === '=')) {
           c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${taille}px -apple-system, Roboto, "Segoe UI", sans-serif`;
-          c.fillText(texte === '_' ? '−' : texte, x + 4.5, y + 5.6); c.restore(); break;
+          c.fillText(texte === '_' ? '−' : texte, x + 4.5, y + 5.6 + (texte === '_' ? 4 : texte === '=' ? 1 : 0)); c.restore(); break;
         }
         c.save(); c.translate(x + 1.6, y + taille * 1.08 + 0.6); c.scale(ETROIT, 1); c.fillText(texte, 0, 0); c.restore(); break; }
       case 6: { const b = image(chaine()); const x = e(), y = e(), w = e(), h = e(); if (b) { const W = w < 0 ? b.width : w, H = h < 0 ? b.height : h; etendue(x, y, x + W, y + H); c.drawImage(b, x, y, W, H); } break; }
