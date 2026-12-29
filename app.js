@@ -255,7 +255,7 @@ async function lancerSeed() {
   images.clear(); derniereListe = null;
 }
 let utileL = 150, utileH = 160, calme = 0, calmeL = 0, calmeH = 0;
-const empreinte = o => { let h = o.length; for (let i = 0; i < o.length; i += 97) h = (h * 31 + o[i]) | 0; return h + ''; };
+const empreinte = o => { let h = o.length; for (let i = 0; i < o.length; i++) h = (h * 31 + o[i]) | 0; return h + ''; }; // tous les octets : en sautant, « 100 » et « 101 » semblaient identiques (compteur bloqué, 29/12)
 
 /** Sauvegarde du jeu et réglages du tracker : recopiés dans le rangement local quand ils changent. */
 let premierPassage = false;
