@@ -71,7 +71,7 @@ async function afficher() {
   }
   if (seed) ajoute('button', 'b', `Continuer · ${d.nom}`).onclick = () => !occupe && jouer();
   const n = ajoute('button', 'b orange', `Nouvelle partie · ${d.nom}`); n.disabled = !pret;
-  n.onclick = () => !occupe && travail('Création de la seed…\n' + (jeu.console === 'nds' ? '(jusqu\'à une ou deux minutes sur DS)' : '(le premier lancement demande une dizaine de secondes)'), () => creerSeed(false)).then(ok => ok && (jeu.console === 'nds' ? relancer() : jouer()));
+  n.onclick = () => !occupe && creerPuisJouer(false);
   if (seed) { // la sauvegarde du jeu : à mettre à l'abri dans Fichiers, ou à reprendre d'un autre appareil
     const r = ajoute('div', 'rangee', '');
     const ex = document.createElement('button'); ex.className = 'b'; ex.textContent = 'Exporter la sauvegarde'; ex.style.fontSize = '15px'; r.appendChild(ex);
@@ -98,6 +98,32 @@ async function travail(attente, tache) {
   catch (e) { console.error(e); message = e && e.message ? e.message : String(e); return false; }
   finally { occupe = false; await afficher(); }
 }
+
+/** Création d'une seed avec le temps écoulé (le randomiseur ne dit pas où il en est : pas de pourcentage), puis le jeu. */
+async function creerPuisJouer(garderSauvegarde) {
+  const fin = attendreSeed(garderSauvegarde);
+  const ok = await travail('', async () => { await creerSeed(garderSauvegarde); fin(true); });
+  fin(false);
+  if (ok) await (jeu.console === 'nds' ? relancer() : jouer());
+}
+const duree = s => s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+function attendreSeed(garderSauvegarde) {
+  const debut = Date.now(), cle = 'duree-seed-' + jeu.id, avant = +pref(cle) || 0;
+  const long = Math.max(180, avant * 2);
+  voile(''); const b = $('boite');
+  const ajoute = (balise, classe, texte) => { const e = document.createElement(balise); e.className = classe; e.textContent = texte; b.appendChild(e); return e; };
+  ajoute('div', 'roue', ''); ajoute('div', '', 'Création de la seed…');
+  const temps = ajoute('div', 'temps', '0 s');
+  ajoute('div', 'clair', (avant ? `La dernière fois : ${duree(avant)}.` : 'En général une à deux minutes.') + '\nGardez cette page ouverte et affichée.');
+  const alerte = ajoute('div', 'etat', 'C\'est plus long que d\'habitude, la création est peut-être bloquée. Vous pouvez encore attendre, ou recommencer : votre ROM est gardée.'); alerte.hidden = true;
+  const encore = ajoute('button', 'b orange', 'Recommencer la création'); encore.hidden = true; encore.onclick = () => creerApresRechargement(garderSauvegarde);
+  const passe = () => Math.round((Date.now() - debut) / 1000);
+  const t = setInterval(() => { const n = passe(); temps.textContent = duree(n); if (n >= long) alerte.hidden = encore.hidden = false; }, 1000);
+  let fini = false;
+  return reussi => { if (fini) return; fini = true; clearInterval(t); if (reussi) pref(cle, String(passe())); voile(null); };
+}
+/** Page rechargée avant la création : la mémoire du jeu ou d'un essai bloqué est rendue (jeux DS surtout). */
+function creerApresRechargement(garderSauvegarde) { try { sessionStorage.setItem('creer', garderSauvegarde ? '1' : '0'); } catch (e) {} location.reload(); }
 
 async function importer(fichier) {
   const rom = new Uint8Array(await fichier.arrayBuffer());
@@ -331,12 +357,16 @@ function son(n) {
   const s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(prochainSon); prochainSon += n / 48000;
 }
 // Jeux DS : la création d'une seed occupe beaucoup de mémoire (le randomiseur garde la ROM entière).
-// On recharge donc la page avant de jouer : tout est rendu, et le jeu démarre aussitôt.
+// On recharge donc la page avant de créer la seed (depuis le jeu), puis avant de jouer : tout est rendu à chaque fois.
 function relancer() { voile('…'); try { sessionStorage.setItem('lancer', '1'); } catch (e) {} location.reload(); }
 async function nouvelleSeed() {
-  enPause = true; voile('Création de la nouvelle seed…');
-  try { await garder(); api.arreter(); await creerSeed(true); if (nds) return relancer(); await lancerSeed(); voile(null); }
-  catch (e) { console.error(e); voile((e.message || e) + '\n\nTouchez pour revenir à l\'accueil.', quitter); }
+  enPause = true; voile('…'); let fin;
+  try {
+    await garder(); api.arreter();
+    if (nds) { tourne = false; return creerApresRechargement(true); }
+    fin = attendreSeed(true); await creerSeed(true); fin(true); voile('…'); await lancerSeed(); voile(null);
+  }
+  catch (e) { if (fin) fin(false); console.error(e); voile((e.message || e) + '\n\nTouchez pour revenir à l\'accueil.', quitter); }
   enPause = false;
 }
 
@@ -491,6 +521,7 @@ function changerVitesse() {
 let manette = false, touchesManette = 0, gachette = false, touchesClavier = 0;
 // Ordinateur (souris précise, pas d'écran tactile) : on joue au clavier, les touches à l'écran sont inutiles.
 const ordinateur = matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
+const zqsd = () => pref('zqsd') === '1';
 const sansTouches = () => manette || ordinateur;
 const PLAN = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'Select'], [9, 'Start'], [12, 'Up'], [13, 'Down'], [14, 'Left'], [15, 'Right']];
 function lireManette() {
@@ -593,10 +624,13 @@ function brancherToucher() {
   addEventListener('gamepadconnected', () => lireManette()); addEventListener('gamepaddisconnected', () => lireManette());
   document.addEventListener('visibilitychange', () => { if (document.hidden && tourne) garder(); });
   // clavier : flèches, X = A, W ou Z = B, D = X, C = Y, Q = L, S = R, Entrée = Start, Retour arrière = Select, Espace = vitesse, Échap = menu
-  const clavier = { ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128, x: 1, w: 2, z: 2, d: 1024, c: 2048, Enter: 8, Backspace: 4, q: 512, s: 256 };
+  const FLECHES = { ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128, x: 1, w: 2, z: 2, d: 1024, c: 2048, Enter: 8, Backspace: 4, q: 512, s: 256 };
+  // choix « ZQSD » du menu : les flèches marchent toujours, et les boutons passent sous la main droite
+  const ZQSD = { ...FLECHES, z: 64, q: 32, s: 128, d: 16, k: 1, j: 2, i: 1024, u: 2048, a: 512, e: 256 };
+  const touche = e => (zqsd() ? ZQSD : FLECHES)[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   addEventListener('keydown', e => {
     if (!tourne || e.target.tagName === 'INPUT') return;
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, m = clavier[k];
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, m = touche(e);
     if (enPause) return;
     if (m) { touchesClavier |= m; e.preventDefault(); }
     else if (k === ' ' && !e.repeat) { changerVitesse(); e.preventDefault(); }
@@ -604,7 +638,7 @@ function brancherToucher() {
     // N = nouvelle seed : beaucoup de claviers ne transmettent pas quatre touches à la fois (A + B + Start + Select)
     else if (k === 'n' && !e.repeat) { touchesClavier = 0; if (confirm('Lancer une nouvelle seed ? La partie en cours sera remplacée.')) forcees = 12; }
   });
-  addEventListener('keyup', e => { const m = clavier[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (m) touchesClavier &= ~m; });
+  addEventListener('keyup', e => { const m = touche(e); if (m) touchesClavier &= ~m; });
   addEventListener('blur', () => { touchesClavier = 0; });
   // molette de la souris sur le tracker ou l'écran : défilement des listes (logs)
   z.addEventListener('wheel', e => { if (dans($('tracker'), e.clientX, e.clientY) || dans($('ecran'), e.clientX, e.clientY)) { coordSouris(e.clientX, e.clientY, dans($('ecran'), e.clientX, e.clientY)); crans = Math.max(-6, Math.min(6, crans + Math.sign(e.deltaY))); e.preventDefault(); } }, { passive: false });
@@ -622,7 +656,12 @@ function menu() {
   bouton('Nouvelle seed', 'orange', () => { if (confirm('Lancer une nouvelle seed ? La partie en cours sera remplacée.')) { voile(null); enPause = false; forcees = 12; } });
   bouton('Reprendre la partie', '', () => { voile(null); enPause = false; });
   bouton('Quitter', '', quitter);
-  if (ordinateur) { const a = document.createElement('div'); a.className = 'note'; a.style.textAlign = 'left'; a.textContent = 'Clavier : flèches pour se déplacer · X = A · W ou Z = B' + (nds ? ' · D = X · C = Y' : '') + ' · Q = L · S = R · Entrée = Start · Retour arrière = Select · Espace = vitesse · N = nouvelle seed · Échap = ce menu. Souris : clic sur le tracker' + (nds ? ' et sur l\'écran du bas' : '') + ', molette pour faire défiler. Une manette branchée est reconnue.'; b.appendChild(a); }
+  if (ordinateur) {
+    bouton('Déplacement : ' + (zqsd() ? 'ZQSD' : 'flèches'), '', () => { pref('zqsd', zqsd() ? null : '1'); touchesClavier = 0; menu(); });
+    const a = document.createElement('div'); a.className = 'note'; a.style.textAlign = 'left'; b.appendChild(a);
+    a.textContent = 'Clavier : ' + (zqsd() ? 'Z Q S D (ou flèches) pour se déplacer · K = A · J = B' + (nds ? ' · I = X · U = Y' : '') + ' · A = L · E = R' : 'flèches pour se déplacer · X = A · W ou Z = B' + (nds ? ' · D = X · C = Y' : '') + ' · Q = L · S = R')
+      + ' · Entrée = Start · Retour arrière = Select · Espace = vitesse · N = nouvelle seed · Échap = ce menu. Souris : clic sur le tracker' + (nds ? ' et sur l\'écran du bas' : '') + ', molette pour faire défiler. Une manette branchée est reconnue.';
+  }
 }
 function choisir(demande) {
   enPause = true;
@@ -662,6 +701,8 @@ function choisir(demande) {
     if (location.search.includes('essai')) window.essai = { seedDirecte: async (f) => { const o = await lire('/rom-essai/' + f); await ecrit(jeu.id + '/base', o); await ecrit(`${jeu.id}/seed/${jouee().id}`, o); try { await ecrit(`${jeu.id}/log/${jouee().id}`, await lire('/rom-essai/' + f + '.log')); } catch (e) {} await afficher(); }, jouer: () => jouer(), nouvelle: () => travail('Seed…', () => creerSeed(false)), importer: async () => travail('Import d\'essai…', async () => importer(new Blob([await lire('/rom-essai/' + (window.essaiRom || 'rougefeu-origine.gba'))]))), etat: () => ({ message, occupe, tourne, touches, erreur: api ? api.erreur() : '' }), avancer: (n, m = 0) => { const t = performance.now(); for (let i = 0; i < n; i++) { touches = m; uneImage(false); } touches = 0; peindre(); return (performance.now() - t) / n; }, saut: (n) => api.saut(n), dessiner: (o) => { derniereListe = o; aRedessiner = true; peindre(); },souris: (x, y) => { souris.x = x; souris.y = y; souris.bas = true; souris.vues = 0; souris.relache = true; } };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     let auto = false; try { auto = sessionStorage.getItem('lancer') === '1'; sessionStorage.removeItem('lancer'); } catch (e) {}
-    if (auto && jeu && await lu(`${jeu.id}/seed/${jouee().id}`)) jouer();
+    let creer = null; try { creer = sessionStorage.getItem('creer'); sessionStorage.removeItem('creer'); } catch (e) {}
+    if (creer !== null && jeu && await lu(jeu.id + '/base')) await creerPuisJouer(creer === '1');
+    else if (auto && jeu && await lu(`${jeu.id}/seed/${jouee().id}`)) jouer();
   } catch (e) { $('pageJeu').textContent = 'Erreur au démarrage : ' + (e.message || e); }
 })();
