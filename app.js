@@ -26,6 +26,8 @@ function ouvrir(j) {
   if (j) { const bases = j.difficultes.filter(d => !d.duoDe); difficulte = bases.find(d => d.id === pref('difficulte-' + j.id)) || bases[0]; duo = pref('duo-' + j.id) === '1'; }
   return afficher();
 }
+/** Objets cachés : le choix du joueur, sinon le jeu reste comme il est (Rouge Feu et Noire 2 les montrent déjà). */
+const croixVisibles = () => { const p = pref('croix-' + jeu.id); return p ? p === '1' : ['rougefeu3g', 'noire25g'].includes(jeu.id); };
 /** La difficulté réellement jouée : celle du bouton, ou sa variante 2vs2 si l'option est cochée. */
 const jouee = () => (duo && jeu.difficultes.find(d => d.duoDe === difficulte.id)) || difficulte;
 
@@ -69,6 +71,9 @@ async function afficher() {
     const b = ajoute('button', 'b', (duo && possible ? '☑' : '☐') + '  Combats 2vs2'); b.style.textAlign = 'left'; b.style.background = '#26262c'; b.disabled = !possible;
     b.onclick = () => { if (occupe) return; duo = !duo; pref('duo-' + jeu.id, duo ? '1' : '0'); message = ''; afficher(); };
   }
+  const oc = ajoute('button', 'b', (croixVisibles() ? '☑' : '☐') + '  Montrer les objets cachés'); oc.style.textAlign = 'left'; oc.style.background = '#26262c';
+  oc.onclick = () => { if (occupe) return; pref('croix-' + jeu.id, croixVisibles() ? '0' : '1'); message = ''; afficher(); };
+  ajoute('div', 'clair', 'Croix ou étincelle au sol, dès la prochaine seed. La partie en cours reste comme elle est.').style.fontSize = '13px';
   if (seed) ajoute('button', 'b', `Continuer · ${d.nom}`).onclick = () => !occupe && jouer();
   const n = ajoute('button', 'b orange', `Nouvelle partie · ${d.nom}`); n.disabled = !pret;
   n.onclick = () => !occupe && creerPuisJouer(false);
@@ -188,6 +193,7 @@ async function java() {
     await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'https://cjrtnc.leaningtech.com/3.0/cj3loader.js'; s.onload = ok; s.onerror = () => non(new Error('Le randomiseur n\'a pas pu se charger (connexion Internet nécessaire).')); document.head.appendChild(s); });
     await cheerpjInit({ status: 'none' });
   })());
+  if (!jars.has('croix')) { cheerpOSAddStringFile('/str/croix.jar', await lire('coeur/croix.jar')); jars.add('croix'); }
   if (!jars.has(jeu.id)) {
     cheerpOSAddStringFile(`/str/${jeu.id}-rando.jar`, await lire(`jeux/${jeu.id}/rando.jar`));
     cheerpOSAddStringFile(`/str/${jeu.id}-lanceur.jar`, await lire(`jeux/${jeu.id}/lanceur.jar`));
@@ -212,7 +218,7 @@ async function creerSeed(garderSauvegarde) {
   cheerpOSAddStringFile('/str/base' + x, rom);
   cheerpOSAddStringFile('/str/preset.rnqs', await lire(`jeux/${jeu.id}/${d.preset}`));
   for (const a of jeu.annexes || []) cheerpOSAddStringFile('/str/' + a, await lire(`jeux/${jeu.id}/${a}`));
-  const code = await cheerpjRunMain('fr.ironmon.rando.Lanceur', `/str/${jeu.id}-rando.jar:/str/${jeu.id}-lanceur.jar`, '/str/base' + x, '/str/preset.rnqs', '/files/seed' + x, '0');
+  const code = await cheerpjRunMain('fr.ironmon.rando.Croix', `/str/${jeu.id}-rando.jar:/str/${jeu.id}-lanceur.jar:/str/croix.jar`, '/str/base' + x, '/str/preset.rnqs', '/files/seed' + x, '0', jeu.id, croixVisibles() ? '1' : '0');
   if (code !== 0) throw new Error('Le randomiseur s\'est arrêté (code ' + code + ').');
   const seed = new Uint8Array(await (await cjFileBlob('/files/seed' + x)).arrayBuffer());
   if (seed.length < 1 << 20) throw new Error('Le randomiseur n\'a pas produit de seed.');
