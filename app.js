@@ -95,6 +95,16 @@ async function afficher() {
     ligne('2. Parlez à la femme (elle se promène dans la pièce) et répondez OUI.'); image(2, 'La femme dans la maison');
   }
   const c = ajoute('button', 'b', 'Changer de jeu'); c.style.background = '#26262c'; c.onclick = () => !occupe && ouvrir(null);
+  if (pret) { // l'ancienne ROM n'est remplacée que si la nouvelle est acceptée ; seeds et sauvegardes ne bougent pas
+    const l = ajoute('label', 'b', 'Changer de ROM'); l.style.background = '#26262c'; l.onclick = e => { if (occupe) e.preventDefault(); };
+    const i = document.createElement('input'); i.type = 'file'; l.appendChild(i);
+    i.onchange = async () => {
+      if (!i.files[0] || occupe) return;
+      const ok = await travail('Vérification de la nouvelle ROM…' + (jeu.console === 'nds' ? '\n(une ROM DS demande jusqu\'à une minute)' : ''), () => importer(i.files[0]));
+      message = ok ? 'Nouvelle ROM acceptée. Votre partie et votre sauvegarde sont gardées.' : message + '\nRien n\'a changé : votre ROM d\'avant est toujours là.';
+      await afficher();
+    };
+  }
 }
 
 async function travail(attente, tache) {
