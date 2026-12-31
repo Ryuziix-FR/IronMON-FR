@@ -57186,6 +57186,26 @@ local function battleTypeName(id)
     return BATTLE_TYPES[id]
 end
 
+-- Script 7 (« l'attaque a échoué ») : il nomme Lévitation, Garde Mystik ou Fermeté selon le résultat de l'attaque.
+local SCRIPT_ECHEC = 7
+local ECHECS = {{0x800, 26}, {0x40000, 25}, {0x80000, 5}}
+
+-- Rend le numéro du talent annoncé et le PID du Pokémon visé. Adresses comptées depuis le BattleContext
+-- (script +0xB0, visé +0x6C, résultat +0x216C, combattants +0x2D40), les mêmes en Diamant, Platine et HGSS.
+local function talentQuiFaitEchouer(adresseScript)
+    local contexte = adresseScript - 0xB0
+    local resultat = Memory.read_u32_le(contexte + 0x216C)
+    local vise = Memory.read_u32_le(contexte + 0x6C)
+    if vise > 3 then
+        return
+    end
+    for _, echec in ipairs(ECHECS) do
+        if math.floor(resultat / echec[1]) % 2 == 1 then
+            return echec[2], Memory.read_u32_le(contexte + 0x2D40 + 0xC0 * vise + 0x68)
+        end
+    end
+end
+
 function BattleHandlerGen4._readAbilityMessages(self)
     if not self:inBattleAndFetched() or not self.memoryAddresses.battleSubscriptMsgs then
         return
@@ -57193,6 +57213,15 @@ function BattleHandlerGen4._readAbilityMessages(self)
 
     -- Check current battle message to see if it's related to an ability triggering
     local msgId = Memory.read_u16_le(self.memoryAddresses.battleSubscriptMsgs) or -1
+    if msgId == SCRIPT_ECHEC then
+        local talent, pid = talentQuiFaitEchouer(self.memoryAddresses.battleSubscriptMsgs)
+        for _, pokemon in pairs(talent and self:getAllPokemonInBattle() or {}) do
+            if pokemon.pid == pid and pokemon.ability == talent then
+                self:_trackAbility(pokemon.pokemonID, talent)
+            end
+        end
+        return
+    end
     local knownMsg = AbilityData.BATTLE_MSGS[msgId]
     if not knownMsg then
         return
