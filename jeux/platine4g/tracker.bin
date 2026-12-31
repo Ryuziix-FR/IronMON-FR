@@ -58953,12 +58953,9 @@ local function PokemonDataReader(initialProgram)
                 {8, {"experience1"}},
                 {10, {"experience2"}},
                 {12, {"friendship", "ability"}},
-                {16, {"HP_EV"}},
-                {18, {"ATK_EV"}},
-                {20, {"DEF_EV"}},
-                {22, {"SPE_EV"}},
-                {24, {"SPA_EV"}},
-                {26, {"SPD_EV"}}
+                {16, {"HP_EV", "ATK_EV"}},
+                {18, {"DEF_EV", "SPE_EV"}},
+                {20, {"SPA_EV", "SPD_EV"}}
             },
             B = {
                 {0, {"move1"}},
@@ -119221,6 +119218,7 @@ local function MainScreen(initialSettings, initialTracker, initialProgram)
     local mainScreenUIInitializer
     local browsManager
     local statCycleIndex = -1
+    local showingAverageIV = false
     local stats = {"HP", "ATK", "DEF", "SPA", "SPD", "SPE"}
     local eventListeners = {
         abilityHoverListener = nil
@@ -119956,8 +119954,45 @@ local function MainScreen(initialSettings, initialTracker, initialProgram)
         readTrackedEncountersIntoLabel()
     end
 
+    -- Clic sur BST : moyenne des 6 IV de son Pokemon (idee et calcul : folkish, d'apres l'estimateur de galino).
+    -- La somme des 6 stats suffit : les stats de base s'y resument au BST. Les EV gagnes sont retires.
+    local function averageIV(pokemon)
+        local level, bst = tonumber(pokemon.level), tonumber(pokemon.bst)
+        if not level or level < 1 or not bst or not pokemon.stats or tonumber(pokemon.stats.HP) == 1 then
+            return "?"
+        end
+        local order = {"ATK", "DEF", "SPE", "SPA", "SPD"}
+        local nature = pokemon.nature or 0
+        local up, down = order[math.floor(nature / 5) + 1], order[nature % 5 + 1]
+        local sum = 0
+        for _, stat in ipairs({"HP", "ATK", "DEF", "SPA", "SPD", "SPE"}) do
+            local value = tonumber(pokemon.stats[stat])
+            if not value then
+                return "?"
+            end
+            if up ~= down and stat == up then
+                value = (value + 0.45) / 1.1
+            elseif up ~= down and stat == down then
+                value = (value + 0.45) / 0.9
+            end
+            local ev = math.floor((pokemon.EVs and tonumber(pokemon.EVs[stat]) or 0) / 4)
+            sum = sum + (value + 0.5 - (stat == "HP" and level + 10 or 5)) * 100 / level - ev
+        end
+        return tostring(math.max(0, math.min(31, math.floor((sum - 2 * bst) / 6 + 0.5))))
+    end
+
+    local function onBSTClick()
+        if currentPokemon == nil or currentPokemon.owner == program.SELECTED_PLAYERS.ENEMY then
+            return
+        end
+        showingAverageIV = not showingAverageIV
+        program.drawCurrentScreens()
+    end
+
     local function setUpStats(isEnemy)
-        ui.controls.BSTNumber.setText(currentPokemon.bst)
+        local showIV = showingAverageIV and currentPokemon.owner ~= program.SELECTED_PLAYERS.ENEMY
+        ui.controls.BST.setText(showIV and "IV~" or "BST")
+        ui.controls.BSTNumber.setText(showIV and averageIV(currentPokemon) or currentPokemon.bst)
         extraThingsToDraw.nature = {}
         for statName, stat in pairs(currentPokemon.stats) do
             ui.controls[statName .. "StatName"].setTextColorKey("Top box text color")
@@ -120555,6 +120590,7 @@ local function MainScreen(initialSettings, initialTracker, initialProgram)
             MouseClickEventListener(ui.controls.rightHiddenPowerLabel, onChangeHiddenPower, "forward")
         )
         table.insert(eventListeners, MouseClickEventListener(ui.controls.bookmarkIcon, onBookmarkClick))
+        table.insert(eventListeners, MouseClickEventListener(ui.frames.BSTFrame, onBSTClick))
         eventListeners.levelHoverListener =
             HoverEventListener(
             ui.controls.pokemonLevelAndEvo,
