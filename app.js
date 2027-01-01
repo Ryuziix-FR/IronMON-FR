@@ -2,6 +2,7 @@
 // même tracker, même randomiseur (le JAR du PC, exécuté par CheerpJ). Tout reste dans le navigateur.
 import { appliquerBps, sha256, sha1 } from './bps.js?v=12';
 import { appliquerVcdiff } from './vcdiff.js?v=12';
+import { emballer, estPartie, deballer, refaire } from './partie.js?v=23';
 const patcher = (source, patch) => patch[0] === 0xD6 ? appliquerVcdiff(source, patch) : appliquerBps(source, patch);
 
 const $ = id => document.getElementById(id);
@@ -16,6 +17,8 @@ const fiche = async (mode, f) => { const b = await base; return new Promise((ok,
 const lu = cle => fiche('readonly', s => s.get(cle));
 const ecrit = (cle, v) => fiche('readwrite', s => s.put(v, cle));
 const efface = cle => fiche('readwrite', s => s.delete(cle));
+/** Tout ou rien : une partie importée ne peut pas rester à moitié écrite. null efface. */
+const ecritTout = l => fiche('readwrite', s => { let r; for (const [cle, v] of l) r = v === null ? s.delete(cle) : s.put(v, cle); return r; });
 const cles = () => fiche('readonly', s => s.getAllKeys());
 
 // ---------- accueil ----------
@@ -77,13 +80,19 @@ async function afficher() {
   if (seed) ajoute('button', 'b', `Continuer · ${d.nom}`).onclick = () => !occupe && jouer();
   const n = ajoute('button', 'b orange', `Nouvelle partie · ${d.nom}`); n.disabled = !pret;
   n.onclick = () => !occupe && creerPuisJouer(false);
-  if (seed) { // la sauvegarde du jeu : à mettre à l'abri dans Fichiers, ou à reprendre d'un autre appareil
+  if (pret) { // la partie entière (seed, sauvegarde, notes), pour la garder ou la continuer sur un autre appareil
     const r = ajoute('div', 'rangee', '');
-    const ex = document.createElement('button'); ex.className = 'b'; ex.textContent = 'Exporter la sauvegarde'; ex.style.fontSize = '15px'; r.appendChild(ex);
-    ex.onclick = () => !occupe && exporter();
-    const im = document.createElement('label'); im.className = 'b'; im.textContent = 'Importer une sauvegarde'; im.style.fontSize = '15px'; im.style.flex = '1'; im.style.background = '#26262c'; r.appendChild(im);
+    const petit = e => { e.className = 'b'; e.style.fontSize = '15px'; e.style.flex = '1'; r.appendChild(e); return e; };
+    if (seed) {
+      const ici = aEnregistrer && aEnregistrer.cle === cleJeu(), ex = petit(document.createElement('button'));
+      ex.textContent = ici ? 'Enregistrer le fichier' : 'Exporter ma partie'; if (ici) ex.classList.add('orange');
+      ex.onclick = () => !occupe && (ici ? donner(aEnregistrer.fichier) : exporterPartie());
+    }
+    const im = petit(document.createElement('label')); im.textContent = 'Importer une partie'; im.style.background = '#26262c';
     const fi = document.createElement('input'); fi.type = 'file'; im.appendChild(fi);
-    fi.onchange = () => fi.files[0] && !occupe && importerSauvegarde(fi.files[0]);
+    fi.onchange = () => fi.files[0] && !occupe && importerPartie(fi.files[0]);
+    ajoute('div', 'clair', 'Pour continuer sur un autre appareil : exportez ici, envoyez-vous le fichier, puis importez-le là-bas, où votre ROM doit être prête.').style.fontSize = '13px';
+    if (seed) { const sv = ajoute('button', 'b', 'Exporter la sauvegarde seule (.sav)'); sv.style.background = '#26262c'; sv.style.fontSize = '14px'; sv.onclick = () => !occupe && exporter(); }
   }
   if (jeu.bonheur) {
     const b = ajoute('button', 'b', 'Où est le PNJ du bonheur ?'); b.style.background = '#26262c';
@@ -174,26 +183,82 @@ async function importer(fichier) {
   throw new Error(derniere + `\nIl faut : ${jeu.voulue}.`);
 }
 
-// ---------- sauvegarde : export et import ----------
+// ---------- partie et sauvegarde : export et import ----------
+let aEnregistrer = null; // fichier préparé : le téléphone n'ouvre le partage que juste après un toucher
+const cleJeu = () => jeu.id + '/' + jouee().id;
+/** Notes du tracker sur la partie en cours. Il les reconnaît à l'empreinte de la seed ; favoris, statistiques et compteur restent à l'appareil. */
+const estNote = cle => typeof cle === 'string' && cle.startsWith(jeu.id + '/tracker/') && /\.(tdat|trackerdata|pt)$/i.test(cle);
+async function donner(fichier) {
+  try { // iPhone : feuille de partage (« Enregistrer dans Fichiers »)
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier] }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(fichier); a.download = fichier.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/** Seeds DS d'avant la v19 : les restes d'une seed plus grosse pouvaient traîner derrière la bonne. Rend la seed sans ces restes. */
+function sansRestes(seed) {
+  if (jeu.console !== 'nds') return seed;
+  const v = new DataView(seed.buffer, seed.byteOffset, seed.length), t = v.getUint32(0x48, true), n = v.getUint32(0x4C, true); let fin = v.getUint32(0x80, true);
+  for (let p = t + 4; p < t + n; p += 8) fin = Math.max(fin, v.getUint32(p, true));
+  return seed.length - fin > 1 << 20 ? seed.slice(0, fin) : seed;
+}
+/** Remplace dans les notes l'empreinte de la seed (40 lettres), pour que le tracker les reconnaisse encore. */
+function changerEmpreinte(o, avant, apres) {
+  const a = new TextEncoder().encode(avant), b = new TextEncoder().encode(apres), r = o.slice();
+  for (let i = 0; i + 40 <= r.length; i++) { let k = 0; while (k < 40 && r[i + k] === a[k]) k++; if (k === 40) r.set(b, i); }
+  return r;
+}
+async function exporterPartie() {
+  const d = jouee(), cle = cleJeu(); let fichier, sav;
+  const ok = await travail('Préparation de votre partie…', async () => {
+    const rom = await evoluer(await lu(jeu.id + '/base')), entiere = await lu(`${jeu.id}/seed/${d.id}`), seed = sansRestes(entiere), f = {};
+    sav = await lu(`${jeu.id}/sav/${d.id}`); if (sav && sav.length) f.sav = sav;
+    const log = await lu(`${jeu.id}/log/${d.id}`); if (log) f.log = log;
+    for (const c of await cles()) if (estNote(c)) f['notes/' + c.slice(jeu.id.length + 9)] = await lu(c);
+    if (seed !== entiere) { const avant = (await sha1(entiere)).toUpperCase(), apres = (await sha1(seed)).toUpperCase(); for (const k in f) if (k.startsWith('notes/')) f[k] = changerEmpreinte(f[k], avant, apres); }
+    fichier = new File([await emballer(rom, seed, { jeu: jeu.id, difficulte: d.id }, f)], `IronMON-FR-${jeu.id}-${d.id}.partie`, { type: 'application/octet-stream' });
+  });
+  if (!ok) return;
+  const quoi = sav && sav.length ? '' : '\nAttention : vous n\'avez pas encore sauvegardé dans le jeu. Le fichier ne contient que la seed, à reprendre du début.';
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) { aEnregistrer = { cle, fichier }; message = 'Votre partie est prête : touchez « Enregistrer le fichier ».' + quoi; }
+  else { await donner(fichier); message = 'Partie exportée : ' + fichier.name + quoi; }
+  return afficher();
+}
+async function importerPartie(fichier) {
+  const o = new Uint8Array(await fichier.arrayBuffer());
+  if (!estPartie(o)) return importerSauvegarde(o);
+  let fait = '';
+  const ok = await travail('Vérification de la partie…', async () => {
+    const p = await deballer(o), d = jeu.difficultes.find(d => d.id === p.difficulte);
+    if (p.jeu !== jeu.id) { const j = jeux.find(j => j.id === p.jeu); throw new Error(`Cette partie vient de ${j ? j.nom + ' (' + j.detail + ')' : 'un autre jeu'}, pas de ${jeu.nom}. Touchez « Changer de jeu », puis importez-la là-bas. Rien n'a changé.`); }
+    const sav = p.fichiers.sav;
+    if (!d || (sav && !taillesSav().includes(sav.length))) throw new Error('Cette partie ne correspond pas à cette version du site. Rechargez la page, puis réessayez. Rien n\'a changé.');
+    if (await lu(`${jeu.id}/seed/${d.id}`) && !confirm(`Remplacer votre partie ${jeu.nom} · ${d.nom} de cet appareil (seed et sauvegarde) par celle du fichier ?`)) throw new Error('Import annulé. Rien n\'a changé.');
+    const seed = await refaire(await evoluer(await lu(jeu.id + '/base')), p), l = [[`${jeu.id}/seed/${d.id}`, seed], [`${jeu.id}/sav/${d.id}`, sav || null], [`${jeu.id}/log/${d.id}`, p.fichiers.log || null]];
+    for (const c of await cles()) if (estNote(c)) l.push([c, null]);
+    for (const [nom, x] of Object.entries(p.fichiers)) { const c = jeu.id + '/tracker/' + nom.slice(6); if (nom.startsWith('notes/') && !nom.includes('..') && estNote(c)) l.push([c, x]); }
+    await ecritTout(l);
+    duo = !!d.duoDe; difficulte = duo ? jeu.difficultes.find(x => x.id === d.duoDe) : d; pref('difficulte-' + jeu.id, difficulte.id); pref('duo-' + jeu.id, duo ? '1' : '0'); aEnregistrer = null;
+    fait = `Partie ${d.nom} importée : même seed${sav ? ', même sauvegarde' : ''}. Touchez « Continuer » pour la reprendre.`;
+  });
+  if (ok) { message = fait; return afficher(); }
+}
 async function exporter() {
   const d = jouee(), sav = await lu(`${jeu.id}/sav/${d.id}`);
   if (!sav || !sav.length) { message = 'Pas encore de sauvegarde pour cette partie : sauvegardez d\'abord dans le jeu (Start, puis Sauver).'; return afficher(); }
-  const nom = `IronMON-FR-${jeu.id}-${d.id}.sav`, fichier = new File([sav], nom, { type: 'application/octet-stream' });
-  try { // iPhone : feuille de partage (« Enregistrer dans Fichiers »)
-    if (navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier] }); message = ''; return afficher(); }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(fichier); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  message = 'Sauvegarde exportée : ' + nom; afficher();
+  const nom = `IronMON-FR-${jeu.id}-${d.id}.sav`;
+  await donner(new File([sav], nom, { type: 'application/octet-stream' }));
+  message = `Sauvegarde seule : ${nom}\nElle ne marche qu'avec cette seed. Pour changer d'appareil, prenez « Exporter ma partie ».`; afficher();
 }
-async function importerSauvegarde(fichier) {
-  const d = jouee(), o = new Uint8Array(await fichier.arrayBuffer());
-  const attendues = jeu.console === 'nds' ? [524288, 1048576, 8388608] : [131072, 65536, 32768];
+const taillesSav = () => jeu.console === 'nds' ? [524288, 1048576, 8388608] : [131072, 65536, 32768];
+async function importerSauvegarde(o) {
+  const d = jouee();
   // les autres émulateurs ajoutent parfois quelques octets à la fin : on accepte, à la bonne taille près
-  const taille = attendues.find(t => o.length >= t && o.length <= t + 1024);
-  if (!taille) { message = `Ce fichier ne ressemble pas à une sauvegarde ${jeu.nom} (${o.length} octets).`; return afficher(); }
-  if (await lu(`${jeu.id}/sav/${d.id}`) && !confirm(`Remplacer la sauvegarde actuelle de ${jeu.nom} · ${d.nom} par ce fichier ?`)) return;
+  const taille = taillesSav().find(t => o.length >= t && o.length <= t + 1024);
+  if (!taille) { message = `Ce fichier n'est ni une partie exportée par ce site, ni une sauvegarde ${jeu.nom} (${o.length} octets).`; return afficher(); }
+  if (!await lu(`${jeu.id}/seed/${d.id}`)) { message = 'Ce fichier ne contient que la sauvegarde, pas la seed. Sur l\'autre appareil, prenez « Exporter ma partie ».'; return afficher(); }
+  if (!confirm(`Attention : ce fichier ne contient que la sauvegarde, pas la seed.\n\nSi elle vient d'un autre appareil ou d'une autre seed, les stats, les Pokémon et les dresseurs seront différents. Pour changer d'appareil, prenez « Exporter ma partie ».\n\nElle vient bien de la seed ${jeu.nom} · ${d.nom} de cet appareil, et vous voulez remplacer sa sauvegarde ?`)) { message = 'Import annulé. Rien n\'a changé.'; return afficher(); }
   await ecrit(`${jeu.id}/sav/${d.id}`, o.slice(0, taille));
-  message = 'Sauvegarde importée : touchez « Continuer » pour la reprendre.\nElle doit venir de la même seed, sinon le jeu ne correspondra pas.'; afficher();
+  message = 'Sauvegarde importée : touchez « Continuer » pour la reprendre.'; afficher();
 }
 
 // ---------- randomiseur (Java dans le navigateur) ----------
@@ -236,6 +301,7 @@ async function creerSeed(garderSauvegarde) {
   await ecrit(`${jeu.id}/seed/${d.id}`, seed);
   await ecrit(`${jeu.id}/log/${d.id}`, journal);
   if (!garderSauvegarde) await efface(`${jeu.id}/sav/${d.id}`);
+  aEnregistrer = null;
 }
 
 // ---------- jeu ----------
